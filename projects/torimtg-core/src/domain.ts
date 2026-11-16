@@ -1,4 +1,4 @@
-import { DomainError } from './types.js';
+import { DECK_BOARDS, DECK_FORMATS, DomainError } from './types.js';
 import type { AggregateState, CardEdit, CardQuantityChange, CollectionState, DomainCommand, DomainEvent, DeckBoard, DeckGroup, DeckState, LocationState, PlacementMove, ProfileState, WorkState, Crop } from './types.js';
 
 export const MAX_DECK_TAGS = 32;
@@ -42,7 +42,9 @@ export function deckInGroup(deckTags: readonly string[] | undefined, group: Pick
 
 /** The quantities one board of a deck holds, by printing UUID. */
 export function boardCards(deck: DeckState, board: DeckBoard): Record<string, number> {
-    return board === 'side' ? deck.sideboard || {} : deck.cards;
+    if (board === 'side') return deck.sideboard || {};
+    if (board === 'commander') return deck.commanders || {};
+    return deck.cards;
 }
 
 /** The copies a collection holds, by printing UUID. */
@@ -201,17 +203,19 @@ export function decide(state: AggregateState | null, command: DomainCommand): Do
         case 'deck.cards': {
             requireValue(Array.isArray(command.edits) && command.edits.length <= MAX_CARD_EDITS, `An edit may contain at most ${MAX_CARD_EDITS} card changes.`);
             const deck = state as DeckState;
-            const after: Record<DeckBoard, Record<string, number>> = { main: Object.fromEntries(Object.entries(deck.cards)), side: Object.fromEntries(Object.entries(boardCards(deck, 'side'))) };
+            const after: Record<DeckBoard, Record<string, number>> = { main: Object.fromEntries(Object.entries(deck.cards)), side: Object.fromEntries(Object.entries(boardCards(deck, 'side'))), commander: Object.fromEntries(Object.entries(boardCards(deck, 'commander'))) };
             for (const edit of command.edits) {
                 validCardEdit(edit);
-                requireValue(edit.board === undefined || edit.board === 'main' || edit.board === 'side', 'Invalid deck board.');
+                requireValue(edit.board === undefined || DECK_BOARDS.includes(edit.board), 'Invalid deck board.');
                 applyCardEdit(after[edit.board || 'main'], edit);
             }
             // Main-board changes come first and carry no board, matching events recorded before boards existed.
             const changes: CardQuantityChange[] = quantityChanges(deck.cards, after.main);
-            for (const change of quantityChanges(boardCards(deck, 'side'), after.side)) {
-                change.board = 'side';
-                changes.push(change);
+            for (const board of ['side', 'commander'] as const) {
+                for (const change of quantityChanges(boardCards(deck, board), after[board])) {
+                    change.board = board;
+                    changes.push(change);
+                }
             }
             return changes.length ? [{ type: 'CardQuantitiesAdjusted', changes }] : [];
         }
@@ -252,6 +256,10 @@ export function decide(state: AggregateState | null, command: DomainCommand): Do
             validTags(command.tags);
             const tags = normalizeTags(command.tags);
             return canonicalJson(tags) === canonicalJson((state as DeckState).tags || []) ? [] : [{ type: 'DeckTagsSet', tags }];
+        }
+        case 'deck.format': {
+            requireValue(DECK_FORMATS.includes(command.format), 'Invalid deck format.');
+            return (state as DeckState).format === command.format || (command.format === 'constructed' && !(state as DeckState).format) ? [] : [{ type: 'DeckFormatSet', format: command.format }];
         }
         case 'deck.delete': return [{ type: 'DeckDeleted' }];
         case 'collection.create': validName(command.name); return [{ type: 'CollectionCreated', name: command.name.trim() }];
@@ -360,13 +368,14 @@ export function applyEvent(state: AggregateState | null, event: DomainEvent, id:
             case 'DeckDetailsChanged': next.name = event.name; if (event.art !== undefined) next.art = event.art; if (event.bannerCardUuid !== undefined) next.bannerCardUuid = event.bannerCardUuid; return next;
             case 'CardQuantitiesAdjusted':
                 for (const change of event.changes) {
-                    requireValue(change.board === undefined || change.board === 'side', 'Invalid deck board.');
-                    const cards = change.board === 'side' ? (next.sideboard ||= {}) : next.cards;
+                    requireValue(change.board === undefined || change.board === 'side' || change.board === 'commander', 'Invalid deck board.');
+                    const cards = change.board === 'side' ? (next.sideboard ||= {}) : change.board === 'commander' ? (next.commanders ||= {}) : next.cards;
                     requireValue((cards[change.uuid] || 0) === change.previous && change.previous + change.delta === change.resulting && Number.isSafeInteger(change.resulting) && change.resulting >= 0, 'Card ledger does not balance.');
                     if (change.resulting) cards[change.uuid] = change.resulting; else delete cards[change.uuid];
                 }
                 // An empty side board is stored as absent so it hashes like a deck that never had one.
                 if (next.sideboard && !Object.keys(next.sideboard).length) delete next.sideboard;
+                if (next.commanders && !Object.keys(next.commanders).length) delete next.commanders;
                 return next;
             case 'DeckPaletteSelected': next.palette = event.palette; return next;
             case 'DeckCropSelected': next.bannerCrop = event.crop; return next;
@@ -386,6 +395,11 @@ export function applyEvent(state: AggregateState | null, event: DomainEvent, id:
             case 'DeckTagsSet':
                 // No tags are stored as absent so the deck hashes like one that never had any.
                 if (event.tags.length) next.tags = event.tags.slice(); else delete next.tags;
+                return next;
+            case 'DeckFormatSet':
+                requireValue(DECK_FORMATS.includes(event.format), 'Invalid deck format.');
+                // Constructed is stored as absent so the deck hashes like one made before formats existed.
+                if (event.format === 'constructed') delete next.format; else next.format = event.format;
                 return next;
             case 'DeckDeleted': next.deleted = true; return next;
         }

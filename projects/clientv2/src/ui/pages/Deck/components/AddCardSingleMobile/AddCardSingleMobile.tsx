@@ -15,12 +15,20 @@ import {
 	initialState,
 	reducerAddCard
 } from '../AddCard/add-card-state';
-import { DECK_BOARD_ORDER } from '../../../../../domain/deck/boards';
+import { boardsForFormat } from '../../../../../domain/deck/boards';
+import { useAppSelector } from '../../../../../redux/use-app-selector';
+import { selectDeck } from '../../../../../redux/decks/decks.selectors';
 import { AddCardEventType, type AddCardEvent } from '../AddCard/AddCard';
 import { ownedSummary, useCardSource, type CardSource } from '../AddCard/use-card-source';
 import { CardSourceSwitch, NoOwnedMatch, OwnedNote } from '../AddCard/CardSourceSwitch';
 
 import styles from './add-card-single-mobile.module.css';
+
+const COUNT_LABELS = {
+	main: 'Main deck',
+	side: 'Sideboard',
+	commander: 'Commander'
+} as const;
 
 type AddCardSingleMobileProps = {
 	deckId: string;
@@ -54,7 +62,12 @@ export function AddCardSingleMobile(props: AddCardSingleMobileProps) {
 		viewAddItemText,
 		viewAddItemCounts
 	} = state;
-	const totalCount = viewAddItemCounts.main + viewAddItemCounts.side;
+	const deckFormat = useAppSelector((root) => selectDeck(root, deckId))?.format;
+	const boards = boardsForFormat(deckFormat);
+	const totalCount =
+		viewAddItemCounts.main +
+		viewAddItemCounts.side +
+		viewAddItemCounts.commander;
 
 	keepAddingRef.current = keepAdding;
 
@@ -120,7 +133,7 @@ export function AddCardSingleMobile(props: AddCardSingleMobileProps) {
 		requestId.current += 1;
 		query.current = '';
 		dispatch(Actions.setViewAddItemText(''));
-		for (const board of DECK_BOARD_ORDER)
+		for (const board of boardsForFormat('commander'))
 			dispatch(
 				Actions.setViewAddItemCount({
 					board,
@@ -344,13 +357,13 @@ export function AddCardSingleMobile(props: AddCardSingleMobileProps) {
 					</p>
 				)}
 			</div>
-			{DECK_BOARD_ORDER.map((board) => (
+			{boards.map((board) => (
 				<div key={board} className={styles.countRow}>
-					<span>{board === 'main' ? 'Main deck' : 'Sideboard'}</span>
+					<span>{COUNT_LABELS[board]}</span>
 					<Counter
 						count={viewAddItemCounts[board]}
 						min={0}
-						label={`${board === 'main' ? 'Main deck' : 'Sideboard'} copies`}
+						label={`${COUNT_LABELS[board]} copies`}
 						setCount={(count) =>
 							dispatch(
 								Actions.setViewAddItemCount({ board, count })

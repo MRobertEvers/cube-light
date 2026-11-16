@@ -189,6 +189,14 @@ Devices hold a session with one server, so a device signs in once to each.
 
 Run `node --test test/shared-database.test.js` (after `npm run compile`) to test merging.
 
+## ToriMTG game build
+
+`TORIMTG_WEB_DIR` names the `build_web/` folder of a torimtg checkout (`index.html`,
+`torimtg_host.js`, `torimtg.js`, `torimtg.wasm`, `torimtg.data`, the face worker). The server serves it,
+unauthenticated like card images, at `/torimtg/` (`/api/torimtg/` behind the client server), and the
+app's Play page runs decks in it. Without the variable these paths are 404 and the Play page says
+the game is not installed. Test: `npm test` (`test/torimtg-web.test.js`).
+
 ## Parallax art (height maps)
 
 With **Parallax art** on (Profile → Display, saved on the profile), deck banners draw

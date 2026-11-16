@@ -9,8 +9,8 @@ import { ManagePrintingsOnline } from './ManagePrintingsOnline';
 export function ManagePrintingsReduxWidget(props: ManagePrintingsProps) {
 	const connectivity = useAppSelector(selectConnectivity);
 	return connectivity === 'online' ? (
-		<ManagePrintingsOnline target={props.target} cards={props.cards} onSteps={props.onSteps} onClose={props.onClose} />
+		<ManagePrintingsOnline target={props.target} cards={props.cards} onSteps={props.onSteps} onClose={props.onClose} format={props.format} />
 	) : (
-		<ManagePrintingsOffline target={props.target} cards={props.cards} onSteps={props.onSteps} onClose={props.onClose} />
+		<ManagePrintingsOffline target={props.target} cards={props.cards} onSteps={props.onSteps} onClose={props.onClose} format={props.format} />
 	);
 }

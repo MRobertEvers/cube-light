@@ -3,7 +3,6 @@ import type { DeckBoard } from '../../../../../domain/models/deck';
 import { MAX_COPIES } from '../../../../../domain/deck/card-steps';
 import {
 	DECK_BOARD_LABELS,
-	DECK_BOARD_ORDER,
 	otherBoard
 } from '../../../../../domain/deck/boards';
 import { HeaderBackButton } from 'src/ui/kit/components/BackLink/BackLink';
@@ -16,7 +15,8 @@ import styles from './manage-printings.module.css';
 
 const SHORT_BOARD_LABELS: Record<DeckBoard, string> = {
 	main: 'Main',
-	side: 'Side'
+	side: 'Side',
+	commander: 'Cmdr'
 };
 
 /** The editor's top bar: back (into the app bar on phones), the card, its totals and Done. */
@@ -131,6 +131,14 @@ export function DeckRowControls(props: {
 					count={rowCounts.side}
 					onChange={(count) => manager.setCount(uuid, 'side', count)}
 				/>
+				{manager.boards.includes('commander') && (
+					<BoardStepper
+						board="commander"
+						label={label}
+						count={rowCounts.commander}
+						onChange={(count) => manager.setCount(uuid, 'commander', count)}
+					/>
+				)}
 			</div>
 		</>
 	);
@@ -172,7 +180,7 @@ export function DeckPaneActions(props: {
 			</button>
 			{rows.length > 0 && (
 				<div className={styles['move-all']}>
-					{DECK_BOARD_ORDER.map((from) => (
+					{manager.boards.map((from) => (
 						<button
 							key={from}
 							type="button"
@@ -186,7 +194,7 @@ export function DeckPaneActions(props: {
 				</div>
 			)}
 			<dl className={styles['total']}>
-				{DECK_BOARD_ORDER.map((board) => (
+				{manager.boards.map((board) => (
 					<div key={board}>
 						<dt>{DECK_BOARD_LABELS[board]}</dt>
 						<dd>{boardTotals[board]}</dd>
@@ -224,7 +232,7 @@ export function AllPrintingsHeader(props: { manager: ManagePrintingsManager }) {
 				aria-label="Add copies to"
 				hidden={!!replacing}
 			>
-				{DECK_BOARD_ORDER.map((board) => (
+				{manager.boards.map((board) => (
 					<button
 						key={board}
 						type="button"

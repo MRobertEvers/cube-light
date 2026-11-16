@@ -3,10 +3,10 @@ import { selectDeck } from '../../../redux/decks/decks.selectors';
 import { selectDeckOwnership } from '../../../redux/library/library.selectors';
 import { useAppSelector } from '../../../redux/use-app-selector';
 import { groupBoardCards, type BoardGroups, type GroupedDeck } from '../../../domain/deck/grouping';
-import { DECK_BOARD_ORDER } from '../../../domain/deck/boards';
+import { boardsForDeck, COMMANDER_BOARD_ORDER, DECK_BOARD_LABELS } from '../../../domain/deck/boards';
 import { filterByOwnership, type OwnershipFilter } from '../../../domain/library/ownership';
 import type { DeckBoard } from '../../../domain/models/deck';
-import type { BoardAnnotations } from './board.types';
+import type { BoardAnnotations, BoardSection } from './board.types';
 
 export type DeckBoardView = {
 	deck: GroupedDeck;
@@ -14,6 +14,8 @@ export type DeckBoardView = {
 	cards: Record<DeckBoard, BoardGroups>;
 	/** Undefined until the library has been read. */
 	annotations: BoardAnnotations | undefined;
+	/** The deck boards its format lists, in order, for the list boards. */
+	sections: readonly BoardSection[];
 };
 
 /**
@@ -27,12 +29,13 @@ export function useDeckBoardView(deckId: string, filterArg?: OwnershipFilter): D
 	return useMemo(() => {
 		if (!deck) return null;
 		const annotations = owned ? { ownership: owned.rows } : undefined;
-		if (!owned || filter === 'all') return { deck, cards: deck.boards, annotations };
+		const sections = boardsForDeck(deck).map((board) => ({ board, label: DECK_BOARD_LABELS[board] }));
+		if (!owned || filter === 'all') return { deck, cards: deck.boards, annotations, sections };
 		const cards = {} as Record<DeckBoard, BoardGroups>;
-		for (const board of DECK_BOARD_ORDER) {
-			const entries = board === 'side' ? (deck.sideboard ?? []) : deck.cards;
+		for (const board of COMMANDER_BOARD_ORDER) {
+			const entries = board === 'side' ? (deck.sideboard ?? []) : board === 'commander' ? (deck.commanders ?? []) : deck.cards;
 			cards[board] = groupBoardCards(filterByOwnership(entries, owned.rows, filter));
 		}
-		return { deck, cards, annotations };
+		return { deck, cards, annotations, sections };
 	}, [deck, owned, filter]);
 }

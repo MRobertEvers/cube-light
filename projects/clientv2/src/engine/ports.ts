@@ -24,6 +24,8 @@ import type { BuildInfo, ShellMode } from '../domain/models/build-info';
 import type { Connectivity } from '../domain/models/connectivity';
 import type { CardNamesInfo, CardPackInfo, InstalledCardPack } from '../domain/models/card-pack';
 import type { CardArtInfo, InstalledCardArt } from '../domain/models/card-art';
+import type { DeckFormat } from '../domain/models/deck';
+import type { TorimtgDeckCheck, TorimtgGameRequest } from '../domain/torimtg/torimtg-play';
 
 /**
  * Everything the ToriMTGEngine needs from outside itself. The engine imports only these
@@ -225,4 +227,26 @@ export interface CardListLinter {
 	analyze(text: string): Promise<CardListProblem[]>;
 	/** Card names completing what has been typed. */
 	complete(query: string): Promise<string[]>;
+}
+
+// ── The ToriMTG game ─────────────────────────────────────────────────────────
+
+/**
+ * The game itself (torimtg's wasm build, torimtg/DESIGN.md §7.2): it checks decklists and
+ * plays them. It loads on first use and is large, so nothing here waits for it unasked.
+ */
+export interface TorimtgHost {
+	/** Whether this server offers the game's build. */
+	available(): Promise<boolean>;
+	/**
+	 * `torimtg_deck_check` for Constructed, `torimtg_deck_check_format` for Commander and Brawl.
+	 * Null when the game cannot be loaded.
+	 */
+	check(decklist: string, format: DeckFormat): Promise<TorimtgDeckCheck | null>;
+	/** Opens the table with this deck (`torimtg_host_start`) and shows the game. False when the game refuses it. */
+	start(request: TorimtgGameRequest): Promise<boolean>;
+	/** Hides the game and ends the one in progress. */
+	stop(): void;
+	/** Calls the listener with the result JSON (`torimtg_on_game_over`) once a game. Returns a stop function. */
+	onGameOver(listener: (resultJson: string) => void): () => void;
 }

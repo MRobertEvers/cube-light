@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react';
-import { DECK_BOARD_ORDER } from '../../../../../domain/deck/boards';
+import { COMMANDER_BOARD_ORDER } from '../../../../../domain/deck/boards';
 import { BoardChips } from 'src/ui/kit/components/OwnershipBadge/OwnershipBadge';
 import { ManaCost } from 'src/ui/kit/components/ManaCost/ManaCost';
 import type { ManagePrintingsProps, PrintingInfo } from './manage-printings.types';
 import { useLocalPrintings } from './use-card-printings';
 import {
+	boardBadgeLabel,
 	printingsInDeck,
 	setNameOf,
 	totalOf,
@@ -167,7 +168,7 @@ export function ManagePrintingsOffline(props: ManagePrintingsProps) {
 													className={styles['choice-badges']}
 													aria-hidden="true"
 												>
-													{DECK_BOARD_ORDER.filter(
+													{COMMANDER_BOARD_ORDER.filter(
 														(board) => choice.counts[board] > 0
 													).map((board) => (
 														<span
@@ -175,9 +176,7 @@ export function ManagePrintingsOffline(props: ManagePrintingsProps) {
 															className={styles['badge']}
 															data-board={board}
 														>
-															{board === 'side'
-																? `SB ×${choice.counts[board]}`
-																: `×${choice.counts[board]}`}
+															{boardBadgeLabel(board, choice.counts[board])}
 														</span>
 													))}
 												</span>

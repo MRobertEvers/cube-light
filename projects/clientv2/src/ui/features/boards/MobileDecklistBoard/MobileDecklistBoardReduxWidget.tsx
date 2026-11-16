@@ -22,6 +22,7 @@ export function MobileDecklistBoardReduxWidget(props: BoardReduxWidgetProps) {
 		<MobileDecklistBoard
 			cards={view.cards}
 			annotations={view.annotations}
+			sections={view.sections}
 			busyGroup={cardAction.busy}
 			onCardEvent={onCardEvent}
 			banner={spotlight.banner}

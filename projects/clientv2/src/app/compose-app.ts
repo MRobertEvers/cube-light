@@ -13,6 +13,7 @@ import { IndexedDbCardArtStore } from '../platform/card-art/indexeddb-card-art-s
 import { BrowserCardScanner } from '../platform/card-scanner/browser-card-scanner';
 import { WasmNameIndexBuilder } from '../platform/wasm/name-index-builder';
 import { API_URI } from '../platform/api-url';
+import { mountBodyFrame, TorimtgFrameHost } from '../platform/torimtg/torimtg-frame-host';
 import { BannerBlendWorkerClient } from '../workers/banner-blend/banner-blend.client';
 import { CardListLintWorkerClient } from '../workers/card-list-lint/card-list-lint.client';
 import { ShellWorkerClient } from '../workers/shell/shell.client';
@@ -54,7 +55,12 @@ export function composeApp(): StoreType {
 		offlineShell,
 		reachability,
 		cardPack: new IndexedDbCardPackStore(API_URI),
-		cardArt: new IndexedDbCardArtStore(API_URI)
+		cardArt: new IndexedDbCardArtStore(API_URI),
+		torimtg: new TorimtgFrameHost({
+			baseUrl: `${API_URI}/torimtg/`,
+			mountFrame: () => mountBodyFrame(document),
+			fetchFn: (url, init) => fetch(url, init)
+		})
 	});
 	const store = configureStore(engine);
 	const dispatch: AppDispatch = store.dispatch;

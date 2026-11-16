@@ -304,6 +304,32 @@ in the environment overrides `godaddyPatFile`. The token needs only the
 add the record when asked. Without `--production` it uses Let's Encrypt's staging
 service, which is untrusted but has generous rate limits for testing.
 
+## Commander and Brawl decks, and playing in ToriMTG
+
+Decks have three boards, `main`, `side` and `commander`, and a format: Constructed, Commander
+or Brawl (Deck page → Name and tags → Format; plain names, as the plan §14 has them).
+- **Saved data.** `DeckState.commanders` and `DeckState.format` are absent while the commander
+  board is empty and the format is Constructed, so every deck and ledger saved before them
+  hashes exactly as it did (`torimtg-core/test/fixtures/legacy-deck-ledger.json`, replayed in
+  `domain.test.mjs`). Edits and quantity changes name `"board": "commander"` only for that
+  board; `deck.format` / `DeckFormatSet` set the format.
+- **Lists.** `deckListText` writes `Commander`, then `Deck`, then `Sideboard` for a deck with
+  commanders (a deck without them writes what it always did). `parseCardList` reads a
+  `Commander` section into the commander board and a `Companion` section into the sideboard, and
+  skips an `About` or `Pool` preamble, as torimtg's `deck_parse.c` does;
+  `test/commander-lists.test.ts` runs torimtg's U3 fixtures (`test/fixtures/torimtg/`, copied
+  from `torimtg/tests/data`) through both readings.
+- **Playing.** `/play/:id` checks the deck with the game, takes 2 to 4 seats for Commander and
+  Brawl (every opponent is the game's heuristic), and opens the table with
+  `torimtg_host_start(decklist, name, {"format": …, "players": …})`; Constructed passes no options.
+  The deck page shows a Play button. The game is torimtg's web build, run in a same-origin frame on its
+  own `index.html` (`platform/torimtg/torimtg-frame-host.ts`); the server serves it at
+  `/api/torimtg/` (server readme, "ToriMTG game build"). The frame is created on first use, and
+  closing the game removes it.
+- **Badges.** The Play page asks the game for `torimtg_deck_check_format` (Commander and Brawl)
+  or `torimtg_deck_check` (Constructed) and lists the `issues` texts, in the game's words, then
+  the cards it cannot play yet. Nothing loads the game until someone opens a Play page.
+
 ## Import cards from a photo
 
 Use **Create a deck from image** or **Add cards in image**. The selector offers:

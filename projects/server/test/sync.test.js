@@ -86,6 +86,26 @@ test('side-board edits and moves commit, replay, and keep the main board apart',
     });
 });
 
+test('commander-board edits and the deck format commit, replay, and read back', async () => {
+    await fixture(async (db) => {
+        const id = 'deck_abcdefghijklmnop';
+        db.sync.commit(envelope(db.sync, { type: 'deck.create', id, name: 'Commander' }, 0), 1);
+        const format = db.sync.commit(envelope(db.sync, { type: 'deck.format', id, format: 'commander' }, 1), 1);
+        assert.equal(format.status, 'accepted');
+        db.sync.commit(envelope(db.sync, { type: 'deck.cards', id, edits: [{ uuid: 'card-a', action: 'add', count: 1, board: 'commander' }, { uuid: 'card-b', action: 'add', count: 30 }] }, 2), 1);
+        const state = db.sync.readState(id);
+        assert.equal(state.format, 'commander');
+        assert.deepEqual(state.commanders, { 'card-a': 1 });
+        assert.deepEqual(state.cards, { 'card-b': 30 });
+        assert.deepEqual(db.sync.readPage(1, 0, []).replicas[0].state, state);
+        const bad = db.sync.commit(envelope(db.sync, { type: 'deck.format', id, format: 'modern' }, 3), 1);
+        assert.equal(bad.status, 'rejected');
+        const back = db.sync.commit(envelope(db.sync, { type: 'deck.format', id, format: 'constructed' }, 3), 1);
+        assert.equal(back.status, 'accepted');
+        assert.equal('format' in db.sync.readState(id), false);
+    });
+});
+
 test('persistent bearer tokens rotate, survive restart, and detect refresh reuse', async () => {
     await fixture(async (db, filename) => {
         const now = Date.now();

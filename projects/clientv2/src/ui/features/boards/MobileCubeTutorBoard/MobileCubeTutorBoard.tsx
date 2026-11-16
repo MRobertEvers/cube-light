@@ -7,7 +7,7 @@ import { ManaCost } from '../../../kit/components/ManaCost/ManaCost';
 import { OverflowMenu } from '../../../kit/components/OverflowMenu/OverflowMenu';
 import {
 	DECK_BOARD_LABELS,
-	DECK_BOARD_ORDER,
+	COMMANDER_BOARD_ORDER,
 	moveToBoardLabel
 } from '../../../../domain/deck/boards';
 import {
@@ -85,7 +85,7 @@ export function MobileCubeTutorBoard(props: MobileCubeTutorBoardProps) {
 	const { cards, busyGroup, onCardEvent } = props;
 	const boards = useMemo(
 		() =>
-			DECK_BOARD_ORDER.map((board) => ({
+			COMMANDER_BOARD_ORDER.map((board) => ({
 				board,
 				columns: groupCubeTutorCards(allCards(cards[board]))
 			})).filter((entry) => entry.columns.length > 0),

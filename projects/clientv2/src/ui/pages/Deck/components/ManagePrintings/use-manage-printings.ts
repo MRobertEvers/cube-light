@@ -9,14 +9,14 @@ import {
 	type BoardCounts,
 	type DeckCardStep
 } from '../../../../../domain/deck/card-steps';
-import { DECK_BOARD_ORDER } from '../../../../../domain/deck/boards';
+import { boardsForFormat, DECK_BOARD_ORDER } from '../../../../../domain/deck/boards';
 import { selectOwnership } from 'src/redux/library/library.selectors';
 import { useAppSelector } from 'src/redux/use-app-selector';
 import { useCloseOnEscape } from 'src/ui/kit/hooks/useCloseOnEscape';
 import type { ManagePrintingsProps, PrintingInfo } from './manage-printings.types';
 
 export function totalOf(counts: BoardCounts) {
-	return counts.main + counts.side;
+	return counts.main + counts.side + counts.commander;
 }
 
 export function copies(count: number) {
@@ -24,7 +24,12 @@ export function copies(count: number) {
 }
 
 export function boardName(board: DeckBoard) {
-	return board === 'side' ? 'sideboard' : 'main board';
+	return board === 'side' ? 'sideboard' : board === 'commander' ? 'commander board' : 'main board';
+}
+
+/** The count badge on a printing tile: `×2` in the main board, `SB ×2` in the sideboard, `Cmdr ×1` in the command zone. */
+export function boardBadgeLabel(board: DeckBoard, count: number) {
+	return board === 'side' ? `SB ×${count}` : board === 'commander' ? `Cmdr ×${count}` : `×${count}`;
 }
 
 export function setNameOf(printing: PrintingInfo) {
@@ -91,6 +96,8 @@ export type ManagePrintingsManager = {
 	/** The printings listed on the deck side, in their order. */
 	rows: string[];
 	boardTotals: BoardCounts;
+	/** The boards this deck's format shows, in order. */
+	boards: readonly DeckBoard[];
 	summary: string;
 	saving: boolean;
 	saveError: string | null;
@@ -136,7 +143,7 @@ export function useManagePrintings(
 	props: ManagePrintingsProps,
 	printings: readonly CardPrinting[]
 ): ManagePrintingsManager {
-	const { target, cards, onSteps, onClose } = props;
+	const { target, cards, onSteps, onClose, format } = props;
 	const ownership = useAppSelector(selectOwnership);
 	/** Copies of a printing the owned collections hold. */
 	function ownedOf(uuid: string): number {
@@ -237,8 +244,14 @@ export function useManagePrintings(
 			: (rows[0] ?? null);
 	const boardTotals: BoardCounts = {
 		main: rows.reduce((sum, uuid) => sum + countsOf(uuid).main, 0),
-		side: rows.reduce((sum, uuid) => sum + countsOf(uuid).side, 0)
+		side: rows.reduce((sum, uuid) => sum + countsOf(uuid).side, 0),
+		commander: rows.reduce((sum, uuid) => sum + countsOf(uuid).commander, 0)
 	};
+	// A deck keeps showing a commander board that holds copies, even if its format changed.
+	const boards =
+		boardsForFormat(format).includes('commander') || boardTotals.commander > 0
+			? boardsForFormat('commander')
+			: DECK_BOARD_ORDER;
 
 	/** Shows `steps` at once and saves them; they stay shown until the store has them. */
 	function take(steps: DeckCardStep[]) {
@@ -321,7 +334,7 @@ export function useManagePrintings(
 		return (
 			sourceUuid !== targetUuid &&
 			totalOf(source) > 0 &&
-			DECK_BOARD_ORDER.every(
+			boards.every(
 				(board) => source[board] + destination[board] <= MAX_COPIES
 			)
 		);
@@ -349,7 +362,7 @@ export function useManagePrintings(
 		const count = choiceCounts[addBoard];
 		const label = `${printing.name}, ${setNameOf(printing)}`;
 		const current = uuid === replacingUuid;
-		const inDeck = DECK_BOARD_ORDER.filter((board) => choiceCounts[board] > 0)
+		const inDeck = boards.filter((board) => choiceCounts[board] > 0)
 			.map((board) => `${choiceCounts[board]} in ${boardName(board)}`)
 			.join(', ');
 		return {
@@ -381,7 +394,8 @@ export function useManagePrintings(
 		onClose,
 		rows,
 		boardTotals,
-		summary: `${boardTotals.main} main · ${boardTotals.side} side`,
+		boards,
+		summary: `${boardTotals.main} main · ${boardTotals.side} side${boards.includes('commander') ? ` · ${boardTotals.commander} commander` : ''}`,
 		saving,
 		saveError,
 		view,

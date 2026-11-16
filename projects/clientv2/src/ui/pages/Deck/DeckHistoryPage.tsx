@@ -8,6 +8,7 @@ import {
 import { Page } from '../../kit/components/Page/Page';
 import { NextPage } from '../../kit/components/Page/NextPage';
 import styles from './deck-history.module.css';
+import { DECK_BOARD_LABELS } from '../../../domain/deck/boards';
 import { useSavedData } from '../../kit/hooks/useSavedData';
 import { readDeckHistory } from '../../../redux/decks/decks.thunks';
 
@@ -31,10 +32,10 @@ function CardChanges(props: {
 							</span>
 							<span>
 								<strong>{card.name || 'Unknown card'}</strong>
-								{card.board === 'side' && (
+								{(card.board === 'side' || card.board === 'commander') && (
 									<span className={styles.board}>
 										{' '}
-										· Sideboard
+										· {DECK_BOARD_LABELS[card.board]}
 									</span>
 								)}
 								<code className={styles.uuid}>{card.uuid}</code>
@@ -57,7 +58,8 @@ const detailLabels: Record<DeckHistoryDetail['field'], string> = {
 	boardVisualization: 'Card view',
 	bannerBlend: 'Banner blend',
 	note: 'Note',
-	tags: 'Tags'
+	tags: 'Tags',
+	format: 'Format'
 };
 
 export function DeckHistoryPage(props: { deckId: string }) {

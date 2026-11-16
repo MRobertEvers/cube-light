@@ -22,6 +22,7 @@ import { boardOf, cardEdit, type CardApi } from './cards';
 import type { Versioned } from './versioned';
 import type {
 	DeckBoard,
+	DeckFormat,
 	DeckCardsMove,
 	DeckHistory,
 	DeckDetail,
@@ -197,6 +198,11 @@ export class DeckApi {
 		await this.tori.commands.execute({ type: 'deck.tags', id: deckId, tags: normalizeTags(tags) });
 	}
 
+	/** Sets the format the deck is built for: Constructed, Commander or Brawl. */
+	async setFormat(deckId: string, format: DeckFormat): Promise<void> {
+		await this.tori.commands.execute({ type: 'deck.format', id: deckId, format });
+	}
+
 	/** Returns the new note's id. */
 	async addNote(deckId: string, text: string): Promise<string> {
 		const noteId = newId('note');
@@ -246,7 +252,11 @@ export class DeckApi {
 		// Never move more copies than the source board holds, or the move would create cards.
 		const { value: deck } = await this.get(deckId);
 		const held = new Map(
-			((from.board === 'side' ? deck.sideboard : deck.cards) || []).map(
+			((from.board === 'side'
+				? deck.sideboard
+				: from.board === 'commander'
+					? deck.commanders
+					: deck.cards) || []).map(
 				(card) => [card.uuid, card.count]
 			)
 		);
@@ -311,7 +321,10 @@ export class DeckApi {
 		if (!current.data)
 			throw new Error('This deck was deleted or is not downloaded.');
 		const before = printingCounts(
-			current.data.cards.concat(current.data.sideboard ?? [])
+			current.data.cards.concat(
+				current.data.sideboard ?? [],
+				current.data.commanders ?? []
+			)
 		);
 		const edits = countEdits(before, applySteps(before, steps));
 		if (edits.length === 0) return null;

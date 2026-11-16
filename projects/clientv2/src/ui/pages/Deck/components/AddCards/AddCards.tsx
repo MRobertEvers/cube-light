@@ -7,9 +7,10 @@ import { useCardListLint } from 'src/ui/kit/hooks/useCardListLint';
 import { closeAddCards, setAddCardsBoard, setAddCardsText } from 'src/redux/add-cards/addCardsSlice';
 import { importDeckCards } from 'src/redux/add-cards/add-cards.thunks';
 import { selectAddCards } from 'src/redux/add-cards/add-cards.selectors';
-import { DECK_BOARD_LABELS, DECK_BOARD_ORDER } from 'src/domain/deck/boards';
+import { boardsForDeck, boardsForFormat, DECK_BOARD_LABELS } from 'src/domain/deck/boards';
 import { useAppDispatch } from 'src/redux/use-app-dispatch';
 import { useAppSelector } from 'src/redux/use-app-selector';
+import { selectDeck } from 'src/redux/decks/decks.selectors';
 import {
 	CardListNote,
 	locateCardName,
@@ -71,6 +72,8 @@ export function AddCards(props: { onClose?: () => void }) {
 		error,
 		unknownCards
 	} = useAppSelector(selectAddCards);
+	const deck = useAppSelector((root) => (deckId ? selectDeck(root, deckId) : undefined));
+	const deckFormat = deck ? boardsForDeck(deck) : boardsForFormat(undefined);
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 	const summaryId = useId();
 	const errorId = useId();
@@ -291,7 +294,7 @@ export function AddCards(props: { onClose?: () => void }) {
 				<fieldset className={styles['board-picker']}>
 					<legend>Add to</legend>
 					<div className={styles['board-options']}>
-						{DECK_BOARD_ORDER.map((option) => (
+						{deckFormat.map((option) => (
 							<label key={option}>
 								<input
 									type="radio"
@@ -309,8 +312,8 @@ export function AddCards(props: { onClose?: () => void }) {
 						))}
 					</div>
 					<p id={boardHintId} className={styles['board-hint']}>
-						Lines under a “Deck” or “Sideboard” heading go to that
-						board instead.
+						Lines under a “Commander”, “Deck” or “Sideboard” heading go
+						to that board instead.
 					</p>
 				</fieldset>
 				<div className={`${adderStyles['field']} ${styles['field']}`}>

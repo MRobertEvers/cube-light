@@ -590,6 +590,14 @@ its own schema version, reducer version, event coverage, and deterministic hash.
 Rebuild read models into a new generation and atomically switch when complete;
 the projector's watermark prevents applying an event twice.
 
+### Decks: commander board and format
+
+A deck's `commanders` (a quantity map, like `sideboard`) and `format` (`commander` or `brawl`) are
+optional: they are absent for an empty commander board and for Constructed, so decks and ledgers
+from before them keep their hashes. `CardEdit.board` and `CardQuantityChange.board` widen to
+`'commander'`; a main-board change still names no board. `DeckFormatSet` (command `deck.format`) is
+the one new event, and its history row reads "Format".
+
 ### Retention, schema evolution, and existing data
 
 Keep the complete accepted server ledger in version 1. Checkpoints accelerate

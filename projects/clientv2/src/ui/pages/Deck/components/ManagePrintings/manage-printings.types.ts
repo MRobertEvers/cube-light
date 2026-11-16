@@ -1,4 +1,4 @@
-import type { DeckCardEntry } from '../../../../../domain/models/deck';
+import type { DeckCardEntry, DeckFormat } from '../../../../../domain/models/deck';
 import type { DeckCardEditTarget } from '../../../../../domain/deck/group-deck-cards';
 import type { DeckCardStep } from '../../../../../domain/deck/card-steps';
 
@@ -10,6 +10,8 @@ export type ManagePrintingsProps = {
 	/** Saves steps at once; settles when the deck in the store includes them. */
 	onSteps: (steps: DeckCardStep[]) => Promise<void>;
 	onClose: () => void;
+	/** The deck's format, which says whether it has a commander board. Constructed when missing. */
+	format?: DeckFormat;
 };
 
 /** What the editor shows for one printing, wherever it came from. */

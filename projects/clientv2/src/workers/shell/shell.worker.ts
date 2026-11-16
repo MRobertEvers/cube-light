@@ -3,7 +3,8 @@
 /**
  * ShellWorker: the service worker that lets the app start with no network. It serves
  * the built HTML, JavaScript, CSS and static assets from Cache Storage, and card images
- * (deck cards, banner art, the profile picture) once they have been shown. No other API
+ * (deck cards, banner art, the profile picture) once they have been shown. The ToriMTG game's
+ * page and scripts (/api/torimtg/) are kept after their first load. No other API
  * request, sync, or saved data passes through it. With the offline card art pack
  * installed, card art it has never shown comes from the pack when the server cannot.
  *
@@ -42,6 +43,11 @@ const CARD_IMAGE = /^\/api\/images\/[a-z_]+\/[0-9a-f-]+\.jpg$/i;
 const DEPTH_MAPS = 'torimtg-depth-v1';
 const DEPTH_MAPS_LIMIT = 300;
 const DEPTH_MAP = /^\/api\/images\/depth\/[0-9a-f-]+\.png$/i;
+// The ToriMTG game's page and scripts (served under /api/torimtg/), kept after the first online
+// load so the Play page opens offline. torimtg.data, the large download, is stored by the game's
+// own page (torimtg_host.js, IndexedDB), so it is not kept here.
+const GAME = 'torimtg-game-v1';
+const GAME_FILE = /^\/api\/torimtg\/(?:|index\.html|[A-Za-z0-9_.-]+\.(?:js|wasm))$/;
 // Written by ShellWorkerClient.setMode; holds 'development' or 'release'.
 const SETTINGS = 'torimtg-settings';
 const MODE_KEY = '/shell-mode';
@@ -65,7 +71,7 @@ worker.addEventListener('activate', (event) => {
 		const keys = await caches.keys();
 		const shells = keys.filter((key) => key.startsWith(SHELL_PREFIX) && key !== SHELL);
 		// Keep the previous shell for tabs still running it; drop older ones and anything else ours.
-		const keep = new Set([SHELL, STATIC, IMAGES, DEPTH_MAPS, SETTINGS, shells[shells.length - 1]]);
+		const keep = new Set([SHELL, STATIC, GAME, IMAGES, DEPTH_MAPS, SETTINGS, shells[shells.length - 1]]);
 		for (const key of keys) if (key.startsWith('torimtg-') && !keep.has(key)) await caches.delete(key);
 	})());
 });
@@ -81,6 +87,10 @@ worker.addEventListener('fetch', (event) => {
 	}
 	if (DEPTH_MAP.test(url.pathname)) {
 		event.respondWith(cacheFirst(DEPTH_MAPS, DEPTH_MAPS_LIMIT, request));
+		return;
+	}
+	if (GAME_FILE.test(url.pathname)) {
+		event.respondWith(networkFirst(GAME, request));
 		return;
 	}
 	if (url.pathname.startsWith('/api/')) return;
@@ -140,6 +150,25 @@ async function cacheFirst(name: string, limit: number, request: Request): Promis
 		}
 	}
 	return response;
+}
+
+/** The network's copy, kept for next time; the kept copy answers when the network cannot (offline). */
+async function networkFirst(name: string, request: Request): Promise<Response> {
+	try {
+		const response = await fetch(request);
+		if (response.ok) {
+			try {
+				await (await caches.open(name)).put(request, response.clone());
+			} catch {
+				// Not kept: the next load asks the network again.
+			}
+		}
+		return response;
+	} catch (error) {
+		const cached = await caches.match(request, { ...MATCH, ignoreSearch: true }).catch(() => undefined);
+		if (cached) return cached;
+		throw error;
+	}
 }
 
 /** Every route is the same page: the development server's in development mode when it answers, else the release's. */

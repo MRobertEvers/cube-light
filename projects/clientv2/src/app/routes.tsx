@@ -16,6 +16,7 @@ import { DeckPage } from '../ui/pages/Deck';
 import { HomePage } from '../ui/pages/Home';
 import { QueuePage } from '../ui/pages/Queue/QueuePage';
 import { ProfilePage } from '../ui/pages/Profile';
+import { PlayPage } from '../ui/pages/Play/PlayPage';
 
 const CollectionMapper: ParamMapper<CollectionPageProps> = {
 	collectionId: 'id'
@@ -26,6 +27,10 @@ const LocationMapper: ParamMapper<LocationPageProps> = {
 };
 
 const DeckMapper: ParamMapper<DeckPageProps> = {
+	deckId: 'id'
+};
+
+const PlayMapper: ParamMapper<React.ComponentProps<typeof PlayPage>> = {
 	deckId: 'id'
 };
 
@@ -117,6 +122,12 @@ export function Routes() {
 							Component={DeckHistoryPage}
 							params={DeckMapper}
 						/>
+					}
+				/>
+				<Route
+					path="/play/:id"
+					element={
+						<PassParams Component={PlayPage} params={PlayMapper} />
 					}
 				/>
 				<Route

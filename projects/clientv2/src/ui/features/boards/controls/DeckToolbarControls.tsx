@@ -1,3 +1,4 @@
+import { DECK_FORMAT_LABELS, deckCardCount } from '../../../../domain/deck/boards';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DeckImageScanCard } from '../../../kit/components/ImageCardImport/DeckImageScanCard';
@@ -47,8 +48,9 @@ export function DeckToolbarControls(props: BoardControlsProps) {
 					<div className={styles.title}>
 						<h1>{deck.name}</h1>
 						<p>
-							{deck.deck.count}{' '}
-							{deck.deck.count === 1 ? 'card' : 'cards'}
+							{deckCardCount(deck)}{' '}
+							{deckCardCount(deck) === 1 ? 'card' : 'cards'}
+							{deck.format && deck.format !== 'constructed' && ` · ${DECK_FORMAT_LABELS[deck.format]}`}
 							{sideCount > 0 && ` · ${sideCount} in sideboard`}
 							{` · Updated ${toFriendlyDate(deck.lastEdit)}`}
 						</p>
@@ -91,6 +93,12 @@ export function DeckToolbarControls(props: BoardControlsProps) {
 						onClick={() => navigate(`/deck/${deckId}/settings`)}
 					>
 						Appearance
+					</button>
+					<button
+						type="button"
+						onClick={() => navigate(`/play/${deckId}`)}
+					>
+						Play
 					</button>
 					<button type="button" onClick={onExport}>
 						Export

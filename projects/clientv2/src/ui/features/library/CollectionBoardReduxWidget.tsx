@@ -56,7 +56,7 @@ export function CollectionBoardReduxWidget(props: CollectionBoardReduxWidgetProp
 	const collection = useAppSelector((root) => selectCollection(root, collectionId));
 	const locations = useAppSelector(selectStorageLocations) ?? NO_LOCATIONS;
 	const cards = useMemo(
-		() => (collection ? { main: groupBoardCards(collectionCardsIn(collection, filter)), side: EMPTY_BOARD } : null),
+		() => (collection ? { main: groupBoardCards(collectionCardsIn(collection, filter)), side: EMPTY_BOARD, commander: EMPTY_BOARD } : null),
 		[collection, filter]
 	);
 	const annotations = useMemo<BoardAnnotations | undefined>(

@@ -10,6 +10,7 @@ import { CardArtApi } from './card-pack/card-art-api';
 import { ConnectivityApi } from './api/connectivity';
 import { DeckApi } from './api/decks';
 import { LibraryApi } from './api/library';
+import { PlayApi } from './api/play';
 import { ProfileApi } from './api/profile';
 import { ScansApi } from './api/scans';
 import { SessionApi } from './api/session';
@@ -34,6 +35,7 @@ import type {
 	OfflineShell,
 	PageLifecycle,
 	Reachability,
+	TorimtgHost,
 	SyncHost
 } from './ports';
 
@@ -48,8 +50,9 @@ export type ToriMTGEngine = {
 		| 'list' | 'listLocal' | 'get' | 'getLocal' | 'history'
 		| 'create' | 'rename' | 'delete' | 'setPalette' | 'setTopStyle' | 'setBoardVisualization'
 		| 'addCardByName' | 'applyCardSteps' | 'moveCards' | 'removeCards' | 'importList'
-		| 'addNote' | 'editNote' | 'removeNote' | 'setTags'
+		| 'addNote' | 'editNote' | 'removeNote' | 'setTags' | 'setFormat'
 	>;
+	play: Pick<PlayApi, 'available' | 'deckGame' | 'check' | 'start' | 'stop' | 'onGameOver'>;
 	banners: Pick<BannersApi, 'chooseCard' | 'crop' | 'render' | 'preview' | 'cancelPreview' | 'subjectMask' | 'cancelSubjectMask'>;
 	cards: Pick<
 		CardApi,
@@ -96,10 +99,11 @@ export type EnginePorts = {
 	reachability: Reachability;
 	cardPack: CardPackStore;
 	cardArt: CardArtStore;
+	torimtg: TorimtgHost;
 };
 
 export function createToriMTGEngine(ports: EnginePorts): ToriMTGEngine {
-	const { store, crypto, syncHost, blobs, lifecycle, device, bannerRenderer, cardScanner, nameIndexBuilder, cardListLinter, offlineShell, reachability, cardPack, cardArt } = ports;
+	const { store, crypto, syncHost, blobs, lifecycle, device, bannerRenderer, cardScanner, nameIndexBuilder, cardListLinter, offlineShell, reachability, cardPack, cardArt, torimtg } = ports;
 	const events = new EngineEvents();
 	const packLibrary = new CardPackLibrary(cardPack);
 	const tori = createToriMTG(store, syncHost, blobs, lifecycle, packLibrary);
@@ -114,6 +118,7 @@ export function createToriMTGEngine(ports: EnginePorts): ToriMTGEngine {
 	return {
 		session: new SessionApi(tori),
 		decks,
+		play: new PlayApi(decks, torimtg),
 		banners: new BannersApi(decks, new BannerBlending(bannerRenderer, decks), device, cards),
 		cards,
 		library: new LibraryApi(tori, reader, cards),

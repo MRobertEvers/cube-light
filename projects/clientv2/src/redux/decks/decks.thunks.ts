@@ -1,6 +1,6 @@
 import { createAppThunk, type AppThunk } from '../thunk';
 import type { RootState } from '../root-reducers';
-import type { DeckBoard, DeckDetail, DeckHistory } from '../../domain/models/deck';
+import type { DeckBoard, DeckDetail, DeckFormat, DeckHistory } from '../../domain/models/deck';
 import { groupDeck } from '../../domain/deck/grouping';
 import { otherBoard } from '../../domain/deck/boards';
 import { decksSlice } from './decksSlice';
@@ -105,6 +105,13 @@ export function renameDeck(deckId: string, name: string): AppThunk<Promise<void>
 export function saveDeckTags(deckId: string, tags: string[]): AppThunk<Promise<void>> {
 	return function (_dispatch, _getState, engine) {
 		return engine.decks.setTags(deckId, tags);
+	};
+}
+
+/** Sets the deck's format. */
+export function saveDeckFormat(deckId: string, format: DeckFormat): AppThunk<Promise<void>> {
+	return function (_dispatch, _getState, engine) {
+		return engine.decks.setFormat(deckId, format);
 	};
 }
 

@@ -15,6 +15,7 @@ import {
 	groupDeckCardsByName
 } from '../../../../domain/deck/group-deck-cards';
 import {
+	COMMANDER_BOARD_ORDER,
 	DECK_BOARD_LABELS,
 	DECK_BOARD_ORDER,
 	moveToBoardLabel
@@ -45,6 +46,7 @@ type MobileCardRowProps = MobileCardActions & {
 };
 
 const MOBILE_DECK_SECTIONS: readonly BoardSection[] = DECK_BOARD_ORDER.map((board) => ({ board, label: DECK_BOARD_LABELS[board] }));
+const MOBILE_COMMANDER_SECTIONS: readonly BoardSection[] = COMMANDER_BOARD_ORDER.map((board) => ({ board, label: DECK_BOARD_LABELS[board] }));
 
 function thumbnailOf(card: DeckCardEntry) {
 	return card.images?.small ?? card.image;
@@ -210,7 +212,9 @@ function MobileDecklistSection(props: MobileDecklistSectionProps) {
 				<p className={styles.boardEmpty}>
 					{empty ?? (board === 'side'
 						? 'No sideboard cards yet. Use a card’s actions menu to move it here, or paste a list with a Sideboard section.'
-						: 'No cards in the main board yet.')}
+						: board === 'commander'
+							? 'No commander yet. Add a card to the Commander board, or paste a list with a Commander section.'
+							: 'No cards in the main board yet.')}
 				</p>
 			)}
 			{categories.map((item) => (
@@ -251,7 +255,7 @@ export function MobileDecklistBoard(props: MobileDecklistBoardProps) {
 		annotations,
 		moveLabel,
 		deleteLabel,
-		sections = MOBILE_DECK_SECTIONS
+		sections = cards.commander.count > 0 ? MOBILE_COMMANDER_SECTIONS : MOBILE_DECK_SECTIONS
 	} = props;
 	const rowProps: MobileCardActions = {
 		busyGroup,

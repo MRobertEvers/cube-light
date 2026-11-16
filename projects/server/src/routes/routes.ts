@@ -17,9 +17,10 @@ import { createRoutesDepthMaps } from './depth-maps';
 import { createRoutesWork } from './work';
 import { createRoutesAuth } from './auth';
 import { createSyncRoutes } from '../sync/routes';
+import { createRoutesTorimtgWeb } from './torimtg-web';
 
 /** Card data and images are the same for everyone; all else needs a session. */
-const PUBLIC_PREFIXES = ['/auth', '/suggest', '/cards', '/images'];
+const PUBLIC_PREFIXES = ['/auth', '/suggest', '/cards', '/images', '/torimtg'];
 
 export type AuthServices = {
 	users: UserStore;
@@ -51,6 +52,7 @@ export function createRoutes(
 	});
 	app.use(createRoutesAuth(auth.users, database.tokens, auth.kv, database.sync));
 	app.use(requireSession(PUBLIC_PREFIXES));
+	app.use(createRoutesTorimtgWeb(process.env.TORIMTG_WEB_DIR));
 	app.use(createSyncRoutes(database.sync, cardDatabase));
 
 	app.use(createRoutesSuggest(pathBuilder.routes('/suggest'), cardDatabase));

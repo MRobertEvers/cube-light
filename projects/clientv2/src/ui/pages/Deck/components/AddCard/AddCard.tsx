@@ -13,11 +13,17 @@ import { addCardByName } from 'src/redux/decks/decks.thunks';
 import { searchCardNames } from 'src/redux/card-name-lookup/card-name-lookup.thunks';
 import { useAppDispatch } from 'src/redux/use-app-dispatch';
 import styles from './card-adder.module.css';
-import { DECK_BOARD_ORDER } from 'src/domain/deck/boards';
+import { boardsForFormat } from 'src/domain/deck/boards';
+import { useAppSelector } from 'src/redux/use-app-selector';
+import { selectDeck } from 'src/redux/decks/decks.selectors';
 import { ownedSummary, useCardSource, type CardSource } from './use-card-source';
 import { CardSourceSwitch, NoOwnedMatch, OwnedNote } from './CardSourceSwitch';
 
-const QUANTITY_LABELS = { main: 'Main deck', side: 'Sideboard' } as const;
+const QUANTITY_LABELS = {
+	main: 'Main deck',
+	side: 'Sideboard',
+	commander: 'Commander'
+} as const;
 
 export enum AddCardEventType {
 	SUBMIT = 'AddCardEvent/SUBMIT',
@@ -47,7 +53,12 @@ export function AddCard(props: AddCardProps) {
 		viewAddItemText,
 		viewAddItemCounts
 	} = state;
-	const totalCount = viewAddItemCounts.main + viewAddItemCounts.side;
+	const deckFormat = useAppSelector((root) => selectDeck(root, deckId))?.format;
+	const boards = boardsForFormat(deckFormat);
+	const totalCount =
+		viewAddItemCounts.main +
+		viewAddItemCounts.side +
+		viewAddItemCounts.commander;
 	const dialogRef = useRef<HTMLFormElement>(null);
 	const addItemInputRef = useRef<HTMLInputElement>(null);
 	const focusSubmitAfterSelect = useRef(false);
@@ -347,7 +358,7 @@ export function AddCard(props: AddCardProps) {
 					)}
 				</div>
 				<div className={styles['quantities']}>
-					{DECK_BOARD_ORDER.map((board) => (
+					{boards.map((board) => (
 						<div key={board} className={styles['quantity-row']}>
 							<div>
 								<span className={styles['quantity-title']}>

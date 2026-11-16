@@ -5,9 +5,9 @@ import type { DeckTopStyle } from '../appearance/deck-top-style';
 import type { BannerBlend } from '../appearance/banner-blend';
 import type { CardPreviewDetails } from './card';
 import type { DeckColor } from '../deck/deck-colors';
-import type { DeckBoard, DeckGroup } from '@torimtg/core';
+import type { DeckBoard, DeckFormat, DeckGroup } from '@torimtg/core';
 
-export type { DeckBoard, DeckGroup };
+export type { DeckBoard, DeckFormat, DeckGroup };
 
 export type DeckCardEntry = CardPreviewDetails & {
 	name: string;
@@ -66,6 +66,10 @@ export type DeckDetail = {
 	cards: DeckCardEntry[];
 	/** Side-board entries, one per printing. Missing from decks saved before boards existed. */
 	sideboard?: DeckCardEntry[];
+	/** Commander-board entries (the commander and partner), one per printing. Missing from decks without any. */
+	commanders?: DeckCardEntry[];
+	/** Missing from decks saved before formats existed, which are Constructed. */
+	format?: DeckFormat;
 	/** Most recently edited first. */
 	notes?: DeckNote[];
 	/** In the order they were given. Missing from decks read before tags existed. */
@@ -106,7 +110,8 @@ export type DeckHistoryDetail = {
 		| 'boardVisualization'
 		| 'bannerBlend'
 		| 'note'
-		| 'tags';
+		| 'tags'
+		| 'format';
 	before: string | null;
 	after: string | null;
 };

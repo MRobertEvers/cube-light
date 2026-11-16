@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { applyEvent, canonicalJson, decide, deckInGroup, preview } from '../dist/index.js';
 
 const id = 'deck_abcdefghijklmnop';
@@ -218,4 +220,43 @@ test('deleted collections and locations reject further commands', () => {
     assert.throws(() => decide(collection, { type: 'collection.cards', id: collectionId, edits: [] }), /deleted/);
     const location = run(applyEvent(null, { type: 'StorageLocationCreated', name: 'Box' }, boxA, at), { type: 'location.delete', id: boxA });
     assert.throws(() => decide(location, { type: 'location.rename', id: boxA, name: 'Other' }), /deleted/);
+});
+
+test('the commander board keeps its own quantities and names its board in the ledger', () => {
+    let state = applyEvent(null, { type: 'DeckCreated', name: 'Commander' }, id, at);
+    const events = decide(state, { type: 'deck.cards', id, edits: [
+        { uuid: 'printing-a', action: 'add', count: 1 },
+        { uuid: 'printing-b', action: 'add', count: 1, board: 'side' },
+        { uuid: 'printing-c', action: 'add', count: 1, board: 'commander' }
+    ] });
+    assert.deepEqual(events[0].changes.map((change) => [change.uuid, change.board]), [['printing-a', undefined], ['printing-b', 'side'], ['printing-c', 'commander']]);
+    state = applyEvent(state, events[0], id, at);
+    assert.deepEqual([state.cards, state.sideboard, state.commanders], [{ 'printing-a': 1 }, { 'printing-b': 1 }, { 'printing-c': 1 }]);
+    state = preview(state, { type: 'deck.cards', id, edits: [{ uuid: 'printing-c', action: 'remove', count: 1, board: 'commander' }] }, at);
+    assert.equal('commanders' in state, false, 'an emptied commander board is stored as absent');
+    assert.throws(() => applyEvent(state, { type: 'CardQuantitiesAdjusted', changes: [{ uuid: 'printing-a', previous: 2, delta: 1, resulting: 3, board: 'commander' }] }, id, at), /balance/);
+});
+
+test('a deck format is stored only when it is not Constructed', () => {
+    const opening = applyEvent(null, { type: 'DeckCreated', name: 'Formats' }, id, at);
+    assert.deepEqual(decide(opening, { type: 'deck.format', id, format: 'constructed' }), []);
+    let state = preview(opening, { type: 'deck.format', id, format: 'commander' }, at);
+    assert.equal(state.format, 'commander');
+    assert.deepEqual(decide(state, { type: 'deck.format', id, format: 'commander' }), []);
+    state = preview(state, { type: 'deck.format', id, format: 'brawl' }, at);
+    assert.equal(state.format, 'brawl');
+    state = preview(state, { type: 'deck.format', id, format: 'constructed' }, at);
+    assert.equal('format' in state, false);
+    assert.equal(canonicalJson({ ...state, updatedAt: 0 }), canonicalJson({ ...opening, updatedAt: 0 }));
+    assert.throws(() => decide(opening, { type: 'deck.format', id, format: 'modern' }), /format/);
+});
+
+test('a stored ledger recorded before commanders and formats hashes exactly as it did', () => {
+    const fixture = JSON.parse(readFileSync(new URL('./fixtures/legacy-deck-ledger.json', import.meta.url), 'utf8'));
+    let state = null;
+    fixture.events.forEach((event, index) => {
+        state = applyEvent(state, event, fixture.id, fixture.at);
+        assert.equal(createHash('sha256').update(canonicalJson(state)).digest('hex'), fixture.hashes[index], `state after event ${index}`);
+    });
+    assert.equal('commanders' in state || 'format' in state, false);
 });

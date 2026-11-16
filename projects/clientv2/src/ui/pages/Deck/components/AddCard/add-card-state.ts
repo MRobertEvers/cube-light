@@ -18,7 +18,7 @@ export type AddCardState = {
 export const initialState: AddCardState = {
 	viewIsDropDownVisible: false,
 	viewAddItemText: '',
-	viewAddItemCounts: { main: 1, side: 0 },
+	viewAddItemCounts: { main: 1, side: 0, commander: 0 },
 
 	suggestionsData: { sorted: [], set: new Set() }
 };

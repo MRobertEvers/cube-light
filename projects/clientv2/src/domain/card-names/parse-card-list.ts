@@ -6,14 +6,18 @@
  *   line    := blank | comment | section | card
  *   comment := ('//' | '#') any*
  *   section := ('Deck' | 'Main' | 'Mainboard' | 'Commander' | 'Companion'
- *              | 'Sideboard' | 'Maybeboard' | 'Considering') ':'? ('(' count ')')?
+ *              | 'Sideboard' | 'Maybeboard' | 'Considering' | 'About' | 'Pool')
+ *              ':'? ('(' count ')')?
  *   card    := 'SB:'? (count 'x'?)? name ('(' set ')' collector?)? foil?
  *   foil    := '*F*' | '*E*'
  *
  * The count defaults to 1. Cards before any section go to `defaultBoard`, the main board
  * unless the caller picks another. Cards under a main section go to the main board, and
- * cards under a sideboard section (or prefixed with `SB:`) go to the side board. Cards under a maybeboard section are skipped because decks have no
- * maybeboard.
+ * cards under a sideboard section (or prefixed with `SB:`) go to the side board. Cards under
+ * a Commander section go to the commander board, and cards under a Companion section go to the
+ * side board, as torimtg's deck_parse.c reads them. Cards under a maybeboard section are
+ * skipped because decks have no maybeboard; an About or Pool section (Arena's export preamble,
+ * a drafted pool) is skipped without a note, and an `SB:` line there is skipped too.
  */
 
 import type { DeckBoard } from '@torimtg/core';
@@ -58,16 +62,14 @@ export type ParsedCardList = {
 };
 
 const MAX_COUNT = 999;
-const MAIN_SECTIONS = new Set([
-	'deck',
-	'main',
-	'mainboard',
-	'main deck',
-	'commander',
-	'companion'
-]);
-const SIDE_SECTIONS = new Set(['sideboard', 'side']);
+const MAIN_SECTIONS = new Set(['deck', 'main', 'mainboard', 'main deck']);
+const COMMANDER_SECTIONS = new Set(['commander']);
+/** A Companion is kept in the sideboard (torimtg's deck_parse.c files it there too);
+ * deckListText writes a commander deck's side board back as Companion. */
+const SIDE_SECTIONS = new Set(['sideboard', 'side', 'companion']);
 const SKIPPED_SECTIONS = new Set(['maybeboard', 'maybe', 'considering']);
+/** Preamble sections hold no cards; unlike a maybeboard, even `SB:` lines in them are not cards. */
+const PREAMBLE_SECTIONS = new Set(['about', 'pool']);
 const SECTION_PATTERN = /^([a-z ]+?)\s*:?\s*(?:\(\d+\))?$/i;
 const CARD_PATTERN =
 	/^(?:(\d+)\s*x?\s+)?(.+?)(?:\s+\(([a-z0-9]{2,6})\)(?:\s+\S+)?)?(?:\s+\*[a-z]\*)?$/i;
@@ -129,8 +131,10 @@ export function locateCardName(raw: string): CardNameSpan | null {
 function isSectionName(section: string): boolean {
 	return (
 		MAIN_SECTIONS.has(section) ||
+		COMMANDER_SECTIONS.has(section) ||
 		SIDE_SECTIONS.has(section) ||
-		SKIPPED_SECTIONS.has(section)
+		SKIPPED_SECTIONS.has(section) ||
+		PREAMBLE_SECTIONS.has(section)
 	);
 }
 
@@ -145,6 +149,7 @@ export function parseCardList(
 	const errors: CardListIssue[] = [];
 	const notes: CardListNote[] = [];
 	let inSkippedSection = false;
+	let inPreamble = false;
 	let sectionBoard: DeckBoard = defaultBoard;
 
 	text.split(/\r?\n/).forEach((raw, index) => {
@@ -155,9 +160,15 @@ export function parseCardList(
 		const section = SECTION_PATTERN.exec(body)?.[1].toLowerCase();
 		if (section && isSectionName(section)) {
 			inSkippedSection = SKIPPED_SECTIONS.has(section);
-			sectionBoard = SIDE_SECTIONS.has(section) ? 'side' : 'main';
+			inPreamble = PREAMBLE_SECTIONS.has(section);
+			sectionBoard = SIDE_SECTIONS.has(section)
+				? 'side'
+				: COMMANDER_SECTIONS.has(section)
+					? 'commander'
+					: 'main';
 			return;
 		}
+		if (inPreamble) return;
 
 		const isSideboardLine = /^SB:\s*/i.test(body);
 		body = body.replace(/^SB:\s*/i, '');

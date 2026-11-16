@@ -1,3 +1,4 @@
+import { deckCardCount } from '../../../domain/deck/boards';
 import React from 'react';
 import type { DeckCardEntry } from '../../../domain/models/deck';
 import { DeckFullArtTop } from '../../kit/components/DeckFullArtTop/DeckFullArtTop';
@@ -56,7 +57,7 @@ export function MobileDeckView(props: MobileDeckViewProps) {
 					artInfo={artworkOf(data.artwork, topBannerCard.art)}
 					crop={bannerCrop}
 					name={data.name}
-					cardCount={data.deck.count}
+					cardCount={deckCardCount(data)}
 					variant="mobile"
 				/>
 			)}

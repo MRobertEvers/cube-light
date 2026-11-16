@@ -1,5 +1,5 @@
 import { randomBytes } from 'crypto';
-import { applyEvent, DomainError } from '@torimtg/core';
+import { applyEvent, boardCards, DomainError } from '@torimtg/core';
 import type { AggregateState, Checkpoint, DomainEvent, EventEnvelope, CardQuantityChange } from '@torimtg/core';
 import type { SqliteTransaction } from '../database/sqlite';
 import { digest } from './repository';
@@ -235,10 +235,10 @@ function rebaseEvent(state: AggregateState, event: DomainEvent): DomainEvent {
     if (event.type !== 'CardQuantitiesAdjusted' && event.type !== 'CollectionCardsAdjusted') return event;
     const counts = new Map<string, number>();
     const changes = event.changes.map((change) => {
-        const board = change.board === 'side' ? 'side' : 'main';
+        const board = change.board === 'side' || change.board === 'commander' ? change.board : 'main';
         const key = `${board}:${change.uuid}`;
         let held = 0;
-        if (state.kind === 'deck') held = (board === 'side' ? state.sideboard || {} : state.cards)[change.uuid] || 0;
+        if (state.kind === 'deck') held = boardCards(state, board)[change.uuid] || 0;
         else if (state.kind === 'collection') held = (state.cards || {})[change.uuid] || 0;
         const previous = counts.has(key) ? counts.get(key)! : held;
         const resulting = Math.max(0, previous + change.delta);

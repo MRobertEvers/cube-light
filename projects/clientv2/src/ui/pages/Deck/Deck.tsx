@@ -13,7 +13,8 @@ import { CardPreviewerReduxWidget } from '../../features/CardPreviewer/CardPrevi
 import { ManagePrintingsReduxWidget } from './components/ManagePrintings';
 import { Modal } from './components/Modal';
 import { GroupedDeck } from '../../../domain/deck/grouping';
-import { DeckCardEntry } from '../../../domain/models/deck';
+import { DeckCardEntry, type DeckFormat } from '../../../domain/models/deck';
+import { DECK_FORMAT_LABELS, DECK_FORMAT_ORDER, deckCardCount, formatOf } from '../../../domain/deck/boards';
 import type { DeckCardStep } from '../../../domain/deck/card-steps';
 import {
 	DeckCardEditTarget,
@@ -34,7 +35,7 @@ import type { DeckView } from '../../features/deck-chrome/DeckViewSwitch';
 import { DeckNotes } from './components/DeckNotes/DeckNotes';
 
 import styles from './deck.module.css';
-import { deleteDeck, editDeckCards, loadDeck, loadDecks, renameDeck, saveDeckTags } from '../../../redux/decks/decks.thunks';
+import { deleteDeck, editDeckCards, loadDeck, loadDecks, renameDeck, saveDeckFormat, saveDeckTags } from '../../../redux/decks/decks.thunks';
 import { selectDeck, selectDeckCardAction, selectDeckError, selectDecks } from '../../../redux/decks/decks.selectors';
 import { TagInput } from '../../kit/components/TagInput/TagInput';
 import { knownDeckTags } from '../../../domain/deck/deck-groups';
@@ -110,6 +111,7 @@ export function Deck(props: DeckProps) {
 		deckId: string;
 		name: string;
 		tags: string[];
+		format: DeckFormat;
 	} | null>(null);
 	const [isSaving, setIsSaving] = useState(false);
 	const [saveError, setSaveError] = useState<string | null>(null);
@@ -157,6 +159,7 @@ export function Deck(props: DeckProps) {
 	const draft = detailsDraft?.deckId === deckId ? detailsDraft : null;
 	const name = draft?.name ?? data?.name ?? '';
 	const tags = draft?.tags ?? data?.tags ?? [];
+	const format = draft?.format ?? formatOf(data ?? {});
 	const deckList = useAppSelector(selectDecks);
 	const tagSuggestions = useMemo(() => knownDeckTags(deckList ?? []), [deckList]);
 	const topBannerCard = data ? deckTopBannerCard(data) : undefined;
@@ -245,7 +248,7 @@ export function Deck(props: DeckProps) {
 			type: 'manage-printings',
 			target: deckCardEditTarget(
 				group,
-				data.cards.concat(data.sideboard ?? [])
+				data.cards.concat(data.sideboard ?? [], data.commanders ?? [])
 			)
 		});
 	}
@@ -260,8 +263,9 @@ export function Deck(props: DeckProps) {
 		if (!data || !name.trim() || isSaving) return;
 		const nextName = name.trim();
 		const tagsChanged = tags.join('\n') !== (data.tags ?? []).join('\n');
+		const formatChanged = format !== formatOf(data);
 		setSaveError(null);
-		if (nextName === data.name && !tagsChanged) {
+		if (nextName === data.name && !tagsChanged && !formatChanged) {
 			setDetailsDraft(null);
 			modalHistory.close();
 			return;
@@ -271,6 +275,7 @@ export function Deck(props: DeckProps) {
 			if (nextName !== data.name)
 				await storeDispatch(renameDeck(deckId, nextName));
 			if (tagsChanged) await storeDispatch(saveDeckTags(deckId, tags));
+			if (formatChanged) await storeDispatch(saveDeckFormat(deckId, format));
 			setDetailsDraft(null);
 			modalHistory.close();
 		} catch {
@@ -327,7 +332,7 @@ export function Deck(props: DeckProps) {
 		},
 		onImportImage: () => modalHistory.open({ type: 'image-import' }),
 		onEditName: () => {
-			setDetailsDraft({ deckId, name: data.name, tags: data.tags ?? [] });
+			setDetailsDraft({ deckId, name: data.name, tags: data.tags ?? [], format: formatOf(data) });
 			// Suggest the tags other decks use.
 			if (!deckList) void storeDispatch(loadDecks());
 			setSaveError(null);
@@ -371,9 +376,10 @@ export function Deck(props: DeckProps) {
 					<ManagePrintingsReduxWidget
 						target={managingModal}
 						cards={data.cards
-							.concat(data.sideboard ?? [])
+							.concat(data.sideboard ?? [], data.commanders ?? [])
 							.filter((card) => card.name === managingModal.name)}
 						onSteps={savePrintingSteps}
+						format={data.format}
 						onClose={closeManaging}
 					/>
 				</Modal>
@@ -438,7 +444,8 @@ export function Deck(props: DeckProps) {
 								setDetailsDraft({
 									deckId,
 									name: event.target.value,
-									tags
+									tags,
+									format
 								})
 							}
 							onKeyDown={(event) => {
@@ -453,13 +460,38 @@ export function Deck(props: DeckProps) {
 							disabled={isSaving}
 							placeholder="Add a tag, e.g. Cube"
 							onChange={(next) =>
-								setDetailsDraft({ deckId, name, tags: next })
+								setDetailsDraft({ deckId, name, tags: next, format })
 							}
 							onSubmit={() => void saveDetails()}
 						/>
 						<p className={styles['field-hint']}>
 							Press Enter or comma after each tag. Tags put this
 							deck into groups on the decks page.
+						</p>
+						<label htmlFor="edit-deck-format">Format</label>
+						<select
+							id="edit-deck-format"
+							value={format}
+							disabled={isSaving}
+							onChange={(event) =>
+								setDetailsDraft({
+									deckId,
+									name,
+									tags,
+									format: event.target.value as DeckFormat
+								})
+							}
+						>
+							{DECK_FORMAT_ORDER.map((option) => (
+								<option key={option} value={option}>
+									{DECK_FORMAT_LABELS[option]}
+								</option>
+							))}
+						</select>
+						<p className={styles['field-hint']}>
+							Commander and Brawl decks keep their commanders on
+							their own board, and are checked against the format’s
+							rules before a game.
 						</p>
 					</div>
 					{saveError && (
@@ -509,7 +541,7 @@ export function Deck(props: DeckProps) {
 							artInfo={artworkOf(data.artwork, topBannerCard.art)}
 							crop={bannerCrop}
 							name={data.name}
-							cardCount={data.deck.count}
+							cardCount={deckCardCount(data)}
 							// In the cube view the art keeps its own drift: the mouse does not aim it.
 							followPointer={visualization.id !== 'cube-tutor'}
 						/>

@@ -25,6 +25,7 @@ export function DecklistBoardReduxWidget(props: BoardReduxWidgetProps) {
 			HoverPreview={HoverPreview}
 			cards={view.cards}
 			annotations={view.annotations}
+			sections={view.sections}
 			busyGroup={cardAction.busy}
 			onCardEvent={onCardEvent}
 			banner={spotlight.banner}

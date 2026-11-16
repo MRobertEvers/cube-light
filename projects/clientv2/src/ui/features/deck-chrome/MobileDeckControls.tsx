@@ -73,6 +73,9 @@ export function MobileDeckControls(props: MobileDeckControlsProps) {
 					>
 						Appearance
 					</Button>
+					<Button onClick={() => navigate(`/play/${deckId}`)}>
+						Play
+					</Button>
 					<Button onClick={onExport}>Export</Button>
 					<Button
 						className={styles.deleteDeck}

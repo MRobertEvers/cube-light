@@ -4,13 +4,14 @@ import type { Dataset } from './types';
 import { cardFields, identityOf, overviewOf, type CardCatalog } from './card-catalog';
 import type { BlobUrlResolver } from '../ports';
 import { artworkFor, deckArtworkUrls, type ImageSidecars } from './image-sidecars';
+import { DECK_FORMAT_LABELS } from '../../domain/deck/boards';
 import { manaCostColors } from '../../domain/deck/deck-colors';
 import { artworkKey } from '../../domain/appearance/banner-blend';
 import { ownedNameKey } from '../../domain/library/ownership';
 import type { OwnedPrinting, Ownership } from '../../domain/models/library';
 
 function art(deck: DeckState, cards: CardCatalog): string | null {
-    return deck.art || identityOf(cards[deck.bannerCardUuid || ''])?.art || identityOf(cards[Object.keys(deck.cards)[0]])?.art || null;
+    return deck.art || identityOf(cards[deck.bannerCardUuid || ''])?.art || identityOf(cards[Object.keys(deck.commanders || {})[0]])?.art || identityOf(cards[Object.keys(deck.cards)[0]])?.art || null;
 }
 
 function boardEntries(deck: DeckState, board: DeckBoard, cards: CardCatalog): unknown[] {
@@ -41,7 +42,8 @@ function quantityEntries(quantities: Record<string, number>, board: DeckBoard, c
 
 /** The colors of the main board's mana costs. Cards not yet described on this device add none. */
 function colors(deck: DeckState, cards: CardCatalog): string[] {
-    return manaCostColors(Object.keys(deck.cards).map((uuid) => overviewOf(cards[uuid])?.manaCost ?? ''));
+    // A Commander deck's colors are the commanders' and the main deck's together.
+    return manaCostColors(Object.keys(deck.cards).concat(Object.keys(deck.commanders || {})).map((uuid) => overviewOf(cards[uuid])?.manaCost ?? ''));
 }
 
 function notes(deck: DeckState): unknown[] {
@@ -78,7 +80,7 @@ export function projectQuery(data: Dataset, cards: CardCatalog, sidecars: ImageS
             const main = boardEntries(deck, 'main', cards) as Array<{ art?: string | null }>;
             // The sidecars of the images shown first travel with the deck, so its first paint is complete.
             const artwork = artworkFor(deckArtworkUrls({ icon, bannerCard: banner, cards: main }), sidecars);
-            return { name: deck.name, icon, artwork, bannerCardUuid: deck.bannerCardUuid, bannerCard: banner, palette: deck.palette, bannerCrop: deck.bannerCrop, bannerBlend: blend(deck, icon, blobs), topStyle: deck.topStyle, boardVisualization: deck.boardVisualization ?? null, lastEdit: deck.updatedAt, cards: main, sideboard: boardEntries(deck, 'side', cards), notes: notes(deck), tags: deck.tags ?? [] };
+            return { name: deck.name, icon, artwork, bannerCardUuid: deck.bannerCardUuid, bannerCard: banner, palette: deck.palette, bannerCrop: deck.bannerCrop, bannerBlend: blend(deck, icon, blobs), topStyle: deck.topStyle, boardVisualization: deck.boardVisualization ?? null, lastEdit: deck.updatedAt, cards: main, sideboard: boardEntries(deck, 'side', cards), commanders: boardEntries(deck, 'commander', cards), format: deck.format ?? 'constructed', notes: notes(deck), tags: deck.tags ?? [] };
         }
         case 'collections': {
             const locations = liveLocations(states);
@@ -241,7 +243,7 @@ function ownership(states: AggregateState[], cards: CardCatalog): Ownership {
     for (const entry of Object.values(byName)) entry.uuids.sort((a, b) => byUuid[b].owned - byUuid[a].owned || (a < b ? -1 : 1));
     for (const deck of states) {
         if (deck.kind !== 'deck') continue;
-        for (const board of ['main', 'side'] as const) for (const held of Object.entries(boardCards(deck, board))) {
+        for (const board of ['main', 'side', 'commander'] as const) for (const held of Object.entries(boardCards(deck, board))) {
             const name = identityOf(cards[held[0]])?.name;
             if (!name) continue;
             const entry = nameEntry(name);
@@ -263,6 +265,7 @@ function historyEntry(envelope: EventEnvelope, cards: CardCatalog): unknown {
     else if (event.type === 'DeckVisualizationSelected') entry.details.push({ field: 'boardVisualization', before: null, after: event.boardVisualization });
     else if (event.type === 'DeckNoteSaved') entry.details.push({ field: 'note', before: null, after: event.text });
     else if (event.type === 'DeckNoteDeleted') entry.details.push({ field: 'note', before: null, after: null });
+    else if (event.type === 'DeckFormatSet') entry.details.push({ field: 'format', before: null, after: DECK_FORMAT_LABELS[event.format] ?? event.format });
     else if (event.type === 'DeckTagsSet') entry.details.push({ field: 'tags', before: null, after: event.tags.length ? event.tags.join(', ') : null });
     else if (event.type === 'DeckBlendGenerated') entry.details.push({ field: 'bannerBlend', before: null, after: JSON.stringify(event.blend.config) });
     else return null;

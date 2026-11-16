@@ -1,3 +1,4 @@
+import { deckCardCount } from '../../../../domain/deck/boards';
 import React from 'react';
 import { DeckBannerCard } from '../../../kit/components/DeckBannerCard/DeckBannerCard';
 import { DeckImageScanCard } from '../../../kit/components/ImageCardImport/DeckImageScanCard';
@@ -41,7 +42,7 @@ export function DeckSidebarControls(props: BoardControlsProps) {
 					artInfo={artworkOf(deck.artwork, previewIcon)}
 					crop={bannerCrop}
 					name={deck.name}
-					cardCount={deck.deck.count}
+					cardCount={deckCardCount(deck)}
 					updatedAt={deck.lastEdit}
 				/>
 			)}

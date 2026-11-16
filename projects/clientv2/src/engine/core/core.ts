@@ -398,6 +398,7 @@ function heldPrintings(data: Dataset): Set<string> {
 		if (state.kind === 'deck') {
 			add(state.cards);
 			add(state.sideboard);
+			add(state.commanders);
 		} else if (state.kind === 'collection') add(state.cards);
 	}
 	for (const intent of data.intents) {

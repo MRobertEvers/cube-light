@@ -1,10 +1,10 @@
 import React from 'react';
-import { DECK_BOARD_ORDER } from '../../../../../domain/deck/boards';
+import { COMMANDER_BOARD_ORDER } from '../../../../../domain/deck/boards';
 import { BoardChips } from 'src/ui/kit/components/OwnershipBadge/OwnershipBadge';
 import { ViewArtButton } from 'src/ui/kit/components/BannerArtwork/ViewArtButton';
 import type { ManagePrintingsProps } from './manage-printings.types';
 import { useServerPrintings } from './use-card-printings';
-import { setNameOf, totalOf, useManagePrintings } from './use-manage-printings';
+import { boardBadgeLabel, setNameOf, totalOf, useManagePrintings } from './use-manage-printings';
 import {
 	AllPrintingsFooter,
 	AllPrintingsHeader,
@@ -135,7 +135,7 @@ export function ManagePrintingsOnline(props: ManagePrintingsProps) {
 														className={styles['badges']}
 														aria-hidden="true"
 													>
-														{DECK_BOARD_ORDER.filter(
+														{COMMANDER_BOARD_ORDER.filter(
 															(board) => choice.counts[board] > 0
 														).map((board) => (
 															<span
@@ -143,9 +143,7 @@ export function ManagePrintingsOnline(props: ManagePrintingsProps) {
 																className={styles['badge']}
 																data-board={board}
 															>
-																{board === 'side'
-																	? `SB ×${choice.counts[board]}`
-																	: `×${choice.counts[board]}`}
+																{boardBadgeLabel(board, choice.counts[board])}
 															</span>
 														))}
 													</span>

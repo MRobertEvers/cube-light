@@ -20,13 +20,19 @@ export type BlendConfig = {
     protection: null | { source: string; rect: null | { x: number; y: number; width: number; height: number }; strokes: { label: 'foreground' | 'background'; radius: number; points: number[] }[] };
 };
 export type Blend = { config: BlendConfig; source: string; crop: BannerCrop; images: { desktop: string; mobile: string; tile: string } };
-/** Which list of a deck a card belongs to. The main board is the deck itself; the side board holds swap-ins. */
-export type DeckBoard = 'main' | 'side';
-export const DECK_BOARDS: readonly DeckBoard[] = ['main', 'side'];
+/**
+ * Which list of a deck a card belongs to. The main board is the deck itself; the side board holds swap-ins; the
+ * commander board holds the commander (and partner) of a Commander or Brawl deck.
+ */
+export type DeckBoard = 'main' | 'side' | 'commander';
+export const DECK_BOARDS: readonly DeckBoard[] = ['main', 'side', 'commander'];
+/** The rules a deck is built for. A deck that never chose one is Constructed. */
+export type DeckFormat = 'constructed' | 'commander' | 'brawl';
+export const DECK_FORMATS: readonly DeckFormat[] = ['constructed', 'commander', 'brawl'];
 /** `board` defaults to the main board, so edits written before boards existed keep their meaning. */
 export type CardEdit = { uuid: string; action: 'add' | 'remove' | 'set'; count: number; board?: DeckBoard };
-/** Only side-board changes name their board, so main-board events keep the shape they always had. */
-export type CardQuantityChange = { uuid: string; previous: number; delta: number; resulting: number; board?: 'side' };
+/** Only side-board and commander-board changes name their board, so main-board events keep the shape they always had. */
+export type CardQuantityChange = { uuid: string; previous: number; delta: number; resulting: number; board?: 'side' | 'commander' };
 /** A free-text note kept with a deck. */
 export type DeckNote = { text: string; createdAt: string; updatedAt: string };
 /** A named set of decks: those carrying any, or all, of its tags. Tags match ignoring case. */
@@ -37,6 +43,10 @@ export type DeckState = CommonState & {
     kind: 'deck'; name: string; cards: Record<string, number>; art: string | null;
     /** Side-board quantities by printing UUID. Absent while the side board is empty, so older states hash the same. */
     sideboard?: Record<string, number>;
+    /** Commander-board quantities by printing UUID. Absent while the commander board is empty, so older states hash the same. */
+    commanders?: Record<string, number>;
+    /** Absent for Constructed, so older states hash the same. */
+    format?: DeckFormat;
     bannerCardUuid: string | null; palette: Palette | null; bannerCrop: BannerCrop | null;
     topStyle: 'card' | 'full-art'; bannerBlend: Blend | null;
     /** The client's id for how the deck's cards are drawn. Absent until one is chosen, so older states hash the same. */
@@ -96,6 +106,7 @@ export type DomainCommand =
     | { type: 'deck.note'; id: string; noteId: string; text: string }
     | { type: 'deck.noteDelete'; id: string; noteId: string }
     | { type: 'deck.tags'; id: string; tags: string[] }
+    | { type: 'deck.format'; id: string; format: DeckFormat }
     | { type: 'deck.delete'; id: string }
     | { type: 'collection.create' | 'location.create'; id: string; name: string }
     | { type: 'collection.rename' | 'location.rename'; id: string; name: string }
@@ -129,6 +140,7 @@ export type DomainEvent =
     | { type: 'DeckNoteSaved'; noteId: string; text: string }
     | { type: 'DeckNoteDeleted'; noteId: string }
     | { type: 'DeckTagsSet'; tags: string[] }
+    | { type: 'DeckFormatSet'; format: DeckFormat }
     | { type: 'DeckDeleted' }
     | { type: 'CollectionCreated' | 'StorageLocationCreated'; name: string }
     | { type: 'CollectionRenamed' | 'StorageLocationRenamed'; name: string }
