@@ -25,7 +25,7 @@ export type GroupedDeck = DeckDetail & {
 
 
 export function groupDeck(data: DeckDetail): GroupedDeck {
-	const { cards, sideboard = [], commanders = [] } = data;
+	const { cards, sideboard = [], commanders = [], companions = [] } = data;
 	const main = groupBoardCards(cards);
 
 	const grouped: GroupedDeck = {
@@ -40,12 +40,14 @@ export function groupDeck(data: DeckDetail): GroupedDeck {
 		cards,
 		sideboard,
 		commanders,
+		companions,
 		lastEdit: data.lastEdit,
 		deck: main,
 		boards: {
 			main,
 			side: groupBoardCards(sideboard),
-			commander: groupBoardCards(commanders)
+			commander: groupBoardCards(commanders),
+			companion: groupBoardCards(companions)
 		}
 	};
 	if ('bannerBlend' in data) grouped.bannerBlend = data.bannerBlend;

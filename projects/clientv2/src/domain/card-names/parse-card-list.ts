@@ -15,7 +15,8 @@
  * unless the caller picks another. Cards under a main section go to the main board, and
  * cards under a sideboard section (or prefixed with `SB:`) go to the side board. Cards under
  * a Commander section go to the commander board, and cards under a Companion section go to the
- * side board, as torimtg's deck_parse.c reads them. Cards under a maybeboard section are
+ * companion board (torimtg's deck_parse.c files them in the side pile as companions; an `SB:`
+ * line is a sideboard card even there). Cards under a maybeboard section are
  * skipped because decks have no maybeboard; an About or Pool section (Arena's export preamble,
  * a drafted pool) is skipped without a note, and an `SB:` line there is skipped too.
  */
@@ -64,9 +65,9 @@ export type ParsedCardList = {
 const MAX_COUNT = 999;
 const MAIN_SECTIONS = new Set(['deck', 'main', 'mainboard', 'main deck']);
 const COMMANDER_SECTIONS = new Set(['commander']);
-/** A Companion is kept in the sideboard (torimtg's deck_parse.c files it there too);
- * deckListText writes a commander deck's side board back as Companion. */
-const SIDE_SECTIONS = new Set(['sideboard', 'side', 'companion']);
+const SIDE_SECTIONS = new Set(['sideboard', 'side']);
+/** torimtg tells a Companion from the rest of its side pile (a Commander deck's Lessons); so do we. */
+const COMPANION_SECTIONS = new Set(['companion']);
 const SKIPPED_SECTIONS = new Set(['maybeboard', 'maybe', 'considering']);
 /** Preamble sections hold no cards; unlike a maybeboard, even `SB:` lines in them are not cards. */
 const PREAMBLE_SECTIONS = new Set(['about', 'pool']);
@@ -132,6 +133,7 @@ function isSectionName(section: string): boolean {
 	return (
 		MAIN_SECTIONS.has(section) ||
 		COMMANDER_SECTIONS.has(section) ||
+		COMPANION_SECTIONS.has(section) ||
 		SIDE_SECTIONS.has(section) ||
 		SKIPPED_SECTIONS.has(section) ||
 		PREAMBLE_SECTIONS.has(section)
@@ -165,7 +167,9 @@ export function parseCardList(
 				? 'side'
 				: COMMANDER_SECTIONS.has(section)
 					? 'commander'
-					: 'main';
+					: COMPANION_SECTIONS.has(section)
+						? 'companion'
+						: 'main';
 			return;
 		}
 		if (inPreamble) return;

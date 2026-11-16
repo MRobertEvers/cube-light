@@ -723,6 +723,29 @@
 	color: #b8b0ad;
 }
 
+.companion-toggle {
+	align-self: flex-end;
+	padding: 4px 8px;
+	border: 1px solid #b8b0ad;
+	border-radius: 6px;
+	background: white;
+	color: #4b4341;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.companion-toggle[aria-pressed='true'] {
+	border-color: #4b4341;
+	background: #4b4341;
+	color: white;
+}
+
+.companion-toggle:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
 .move-copy {
 	display: flex;
 	gap: 2px;

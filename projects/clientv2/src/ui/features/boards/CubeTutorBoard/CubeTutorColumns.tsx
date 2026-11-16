@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import type { DeckCardEntry } from '../../../../domain/models/deck';
-import { DECK_BOARD_LABELS, COMMANDER_BOARD_ORDER } from '../../../../domain/deck/boards';
+import { DECK_BOARD_LABELS, COMMANDER_COMPANION_BOARD_ORDER } from '../../../../domain/deck/boards';
 import {
 	type CubeTutorColumn,
 	groupCubeTutorCards
@@ -134,7 +134,7 @@ export function CubeTutorColumns(props: CubeTutorColumnsProps) {
 	const { cards, busyGroup, onCardEvent, onPreview } = props;
 	const boards = useMemo(
 		() =>
-			COMMANDER_BOARD_ORDER.map((board) => ({
+			COMMANDER_COMPANION_BOARD_ORDER.map((board) => ({
 				board,
 				columns: groupCubeTutorCards(allCards(cards[board]))
 			})).filter((entry) => entry.columns.length > 0),

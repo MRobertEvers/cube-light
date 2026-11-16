@@ -58,7 +58,7 @@ export function selectDeckOwnership(state: RootState, deckId: string): DeckOwner
 	}
 	let result = byDeck.get(deck);
 	if (!result) {
-		const rows = deckOwnership(ownership, deckId, deck.cards.concat(deck.sideboard ?? [], deck.commanders ?? []));
+		const rows = deckOwnership(ownership, deckId, deck.cards.concat(deck.sideboard ?? [], deck.commanders ?? [], deck.companions ?? []));
 		result = { rows, summary: deckOwnershipSummary(rows) };
 		byDeck.set(deck, result);
 	}

@@ -22,17 +22,19 @@ export type BlendConfig = {
 export type Blend = { config: BlendConfig; source: string; crop: BannerCrop; images: { desktop: string; mobile: string; tile: string } };
 /**
  * Which list of a deck a card belongs to. The main board is the deck itself; the side board holds swap-ins; the
- * commander board holds the commander (and partner) of a Commander or Brawl deck.
+ * commander board holds the commander (and partner) of a Commander or Brawl deck; the companion board holds the
+ * deck's companion, which torimtg reads from a Companion section into the side pile (the rest of that pile are
+ * Sideboard cards, such as a Commander deck's Lessons).
  */
-export type DeckBoard = 'main' | 'side' | 'commander';
-export const DECK_BOARDS: readonly DeckBoard[] = ['main', 'side', 'commander'];
+export type DeckBoard = 'main' | 'side' | 'commander' | 'companion';
+export const DECK_BOARDS: readonly DeckBoard[] = ['main', 'side', 'commander', 'companion'];
 /** The rules a deck is built for. A deck that never chose one is Constructed. */
 export type DeckFormat = 'constructed' | 'commander' | 'brawl';
 export const DECK_FORMATS: readonly DeckFormat[] = ['constructed', 'commander', 'brawl'];
 /** `board` defaults to the main board, so edits written before boards existed keep their meaning. */
 export type CardEdit = { uuid: string; action: 'add' | 'remove' | 'set'; count: number; board?: DeckBoard };
-/** Only side-board and commander-board changes name their board, so main-board events keep the shape they always had. */
-export type CardQuantityChange = { uuid: string; previous: number; delta: number; resulting: number; board?: 'side' | 'commander' };
+/** Only changes outside the main board name their board, so main-board events keep the shape they always had. */
+export type CardQuantityChange = { uuid: string; previous: number; delta: number; resulting: number; board?: 'side' | 'commander' | 'companion' };
 /** A free-text note kept with a deck. */
 export type DeckNote = { text: string; createdAt: string; updatedAt: string };
 /** A named set of decks: those carrying any, or all, of its tags. Tags match ignoring case. */
@@ -45,6 +47,8 @@ export type DeckState = CommonState & {
     sideboard?: Record<string, number>;
     /** Commander-board quantities by printing UUID. Absent while the commander board is empty, so older states hash the same. */
     commanders?: Record<string, number>;
+    /** Companion-board quantities by printing UUID. Absent while the companion board is empty, so older states hash the same. */
+    companions?: Record<string, number>;
     /** Absent for Constructed, so older states hash the same. */
     format?: DeckFormat;
     bannerCardUuid: string | null; palette: Palette | null; bannerCrop: BannerCrop | null;

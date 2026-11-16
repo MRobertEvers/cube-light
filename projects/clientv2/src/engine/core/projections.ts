@@ -80,7 +80,7 @@ export function projectQuery(data: Dataset, cards: CardCatalog, sidecars: ImageS
             const main = boardEntries(deck, 'main', cards) as Array<{ art?: string | null }>;
             // The sidecars of the images shown first travel with the deck, so its first paint is complete.
             const artwork = artworkFor(deckArtworkUrls({ icon, bannerCard: banner, cards: main }), sidecars);
-            return { name: deck.name, icon, artwork, bannerCardUuid: deck.bannerCardUuid, bannerCard: banner, palette: deck.palette, bannerCrop: deck.bannerCrop, bannerBlend: blend(deck, icon, blobs), topStyle: deck.topStyle, boardVisualization: deck.boardVisualization ?? null, lastEdit: deck.updatedAt, cards: main, sideboard: boardEntries(deck, 'side', cards), commanders: boardEntries(deck, 'commander', cards), format: deck.format ?? 'constructed', notes: notes(deck), tags: deck.tags ?? [] };
+            return { name: deck.name, icon, artwork, bannerCardUuid: deck.bannerCardUuid, bannerCard: banner, palette: deck.palette, bannerCrop: deck.bannerCrop, bannerBlend: blend(deck, icon, blobs), topStyle: deck.topStyle, boardVisualization: deck.boardVisualization ?? null, lastEdit: deck.updatedAt, cards: main, sideboard: boardEntries(deck, 'side', cards), commanders: boardEntries(deck, 'commander', cards), companions: boardEntries(deck, 'companion', cards), format: deck.format ?? 'constructed', notes: notes(deck), tags: deck.tags ?? [] };
         }
         case 'collections': {
             const locations = liveLocations(states);
@@ -243,7 +243,7 @@ function ownership(states: AggregateState[], cards: CardCatalog): Ownership {
     for (const entry of Object.values(byName)) entry.uuids.sort((a, b) => byUuid[b].owned - byUuid[a].owned || (a < b ? -1 : 1));
     for (const deck of states) {
         if (deck.kind !== 'deck') continue;
-        for (const board of ['main', 'side', 'commander'] as const) for (const held of Object.entries(boardCards(deck, board))) {
+        for (const board of ['main', 'side', 'commander', 'companion'] as const) for (const held of Object.entries(boardCards(deck, board))) {
             const name = identityOf(cards[held[0]])?.name;
             if (!name) continue;
             const entry = nameEntry(name);

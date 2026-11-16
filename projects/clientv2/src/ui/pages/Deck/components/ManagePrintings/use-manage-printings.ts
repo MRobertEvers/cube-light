@@ -9,14 +9,14 @@ import {
 	type BoardCounts,
 	type DeckCardStep
 } from '../../../../../domain/deck/card-steps';
-import { boardsForFormat, DECK_BOARD_ORDER } from '../../../../../domain/deck/boards';
+import { boardsForDeck, boardsForFormat, DECK_BOARD_ORDER } from '../../../../../domain/deck/boards';
 import { selectOwnership } from 'src/redux/library/library.selectors';
 import { useAppSelector } from 'src/redux/use-app-selector';
 import { useCloseOnEscape } from 'src/ui/kit/hooks/useCloseOnEscape';
 import type { ManagePrintingsProps, PrintingInfo } from './manage-printings.types';
 
 export function totalOf(counts: BoardCounts) {
-	return counts.main + counts.side + counts.commander;
+	return counts.main + counts.side + counts.commander + counts.companion;
 }
 
 export function copies(count: number) {
@@ -24,12 +24,18 @@ export function copies(count: number) {
 }
 
 export function boardName(board: DeckBoard) {
-	return board === 'side' ? 'sideboard' : board === 'commander' ? 'commander board' : 'main board';
+	return board === 'side'
+		? 'sideboard'
+		: board === 'commander'
+			? 'commander board'
+			: board === 'companion'
+				? 'companion board'
+				: 'main board';
 }
 
 /** The count badge on a printing tile: `×2` in the main board, `SB ×2` in the sideboard, `Cmdr ×1` in the command zone. */
 export function boardBadgeLabel(board: DeckBoard, count: number) {
-	return board === 'side' ? `SB ×${count}` : board === 'commander' ? `Cmdr ×${count}` : `×${count}`;
+	return board === 'side' ? `SB ×${count}` : board === 'commander' ? `Cmdr ×${count}` : board === 'companion' ? `Comp ×${count}` : `×${count}`;
 }
 
 export function setNameOf(printing: PrintingInfo) {
@@ -122,7 +128,8 @@ export type ManagePrintingsManager = {
 	rowPrinting: (uuid: string) => PrintingInfo;
 	choiceOf: (uuid: string) => PrintingChoice;
 	setCount: (uuid: string, board: DeckBoard, count: number) => void;
-	moveCopies: (uuid: string, from: DeckBoard, count: number) => void;
+	/** Moves copies out of `from` into `to`, the other board when not given. */
+	moveCopies: (uuid: string, from: DeckBoard, count: number, to?: DeckBoard) => void;
 	moveAll: (from: DeckBoard) => void;
 	startAdding: () => void;
 	/** Makes a deck row the one whose art the "all" side changes. */
@@ -245,13 +252,21 @@ export function useManagePrintings(
 	const boardTotals: BoardCounts = {
 		main: rows.reduce((sum, uuid) => sum + countsOf(uuid).main, 0),
 		side: rows.reduce((sum, uuid) => sum + countsOf(uuid).side, 0),
-		commander: rows.reduce((sum, uuid) => sum + countsOf(uuid).commander, 0)
+		commander: rows.reduce((sum, uuid) => sum + countsOf(uuid).commander, 0),
+		companion: rows.reduce((sum, uuid) => sum + countsOf(uuid).companion, 0)
 	};
-	// A deck keeps showing a commander board that holds copies, even if its format changed.
+	// A deck keeps showing a commander board that holds copies, even if its format changed, and
+	// a companion board that holds copies beside the sideboard.
 	const boards =
 		boardsForFormat(format).includes('commander') || boardTotals.commander > 0
-			? boardsForFormat('commander')
-			: DECK_BOARD_ORDER;
+			? boardsForDeck({
+					format: 'commander',
+					commanders: [1],
+					companions: boardTotals.companion > 0 ? [boardTotals.companion] : []
+				})
+			: boardTotals.companion > 0
+				? boardsForDeck({ format, companions: [boardTotals.companion] })
+				: DECK_BOARD_ORDER;
 
 	/** Shows `steps` at once and saves them; they stay shown until the store has them. */
 	function take(steps: DeckCardStep[]) {
@@ -295,8 +310,8 @@ export function useManagePrintings(
 	}
 
 	/** Moves `count` copies of a printing out of `from` into the other board. */
-	function moveCopies(uuid: string, from: DeckBoard, count: number) {
-		take([{ type: 'move', uuid, from, count }]);
+	function moveCopies(uuid: string, from: DeckBoard, count: number, to?: DeckBoard) {
+		take([to ? { type: 'move', uuid, from, to, count } : { type: 'move', uuid, from, count }]);
 	}
 
 	function moveAll(from: DeckBoard) {
@@ -395,7 +410,7 @@ export function useManagePrintings(
 		rows,
 		boardTotals,
 		boards,
-		summary: `${boardTotals.main} main · ${boardTotals.side} side${boards.includes('commander') ? ` · ${boardTotals.commander} commander` : ''}`,
+		summary: `${boardTotals.main} main · ${boardTotals.side} side${boards.includes('commander') ? ` · ${boardTotals.commander} commander` : ''}${boards.includes('companion') ? ` · ${boardTotals.companion} companion` : ''}`,
 		saving,
 		saveError,
 		view,

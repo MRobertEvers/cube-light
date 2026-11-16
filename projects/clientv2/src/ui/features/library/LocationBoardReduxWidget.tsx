@@ -55,7 +55,7 @@ export function LocationBoardReduxWidget(props: LocationBoardReduxWidgetProps) {
 	const HoverPreview = useCardHoverPreview();
 	const location = useAppSelector((root) => selectLocation(root, locationId));
 	const cards = useMemo(
-		() => (location ? { main: groupBoardCards(locationCardsFrom(location, collectionId)), side: EMPTY_BOARD, commander: EMPTY_BOARD } : null),
+		() => (location ? { main: groupBoardCards(locationCardsFrom(location, collectionId)), side: EMPTY_BOARD, commander: EMPTY_BOARD, companion: EMPTY_BOARD } : null),
 		[location, collectionId]
 	);
 	const annotations = useMemo<BoardAnnotations | undefined>(

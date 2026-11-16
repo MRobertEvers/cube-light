@@ -235,7 +235,7 @@ function rebaseEvent(state: AggregateState, event: DomainEvent): DomainEvent {
     if (event.type !== 'CardQuantitiesAdjusted' && event.type !== 'CollectionCardsAdjusted') return event;
     const counts = new Map<string, number>();
     const changes = event.changes.map((change) => {
-        const board = change.board === 'side' || change.board === 'commander' ? change.board : 'main';
+        const board = change.board === 'side' || change.board === 'commander' || change.board === 'companion' ? change.board : 'main';
         const key = `${board}:${change.uuid}`;
         let held = 0;
         if (state.kind === 'deck') held = boardCards(state, board)[change.uuid] || 0;

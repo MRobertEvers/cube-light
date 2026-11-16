@@ -16,7 +16,8 @@ import styles from './manage-printings.module.css';
 const SHORT_BOARD_LABELS: Record<DeckBoard, string> = {
 	main: 'Main',
 	side: 'Side',
-	commander: 'Cmdr'
+	commander: 'Cmdr',
+	companion: 'Comp'
 };
 
 /** The editor's top bar: back (into the app bar on phones), the card, its totals and Done. */
@@ -138,6 +139,29 @@ export function DeckRowControls(props: {
 						count={rowCounts.commander}
 						onChange={(count) => manager.setCount(uuid, 'commander', count)}
 					/>
+				)}
+				{manager.boards.includes('commander') && (
+					<>
+						{/* Arena's Companion slot holds one card: marking takes a copy from the sideboard, and the save returns any other companion there. Unmarking returns it. */}
+						<button
+							type="button"
+							className={styles['companion-toggle']}
+							aria-pressed={rowCounts.companion > 0}
+							aria-label={
+								rowCounts.companion > 0
+									? `Unmark ${label} as the companion`
+									: `Mark ${label} as the companion`
+							}
+							disabled={rowCounts.companion > 0 ? false : rowCounts.side === 0}
+							onClick={() =>
+								rowCounts.companion > 0
+									? manager.moveCopies(uuid, 'companion', rowCounts.companion, 'side')
+									: manager.moveCopies(uuid, 'side', 1, 'companion')
+							}
+						>
+							{rowCounts.companion > 0 ? 'Unmark companion' : 'Mark as companion'}
+						</button>
+					</>
 				)}
 			</div>
 		</>

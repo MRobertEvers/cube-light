@@ -306,19 +306,29 @@ service, which is untrusted but has generous rate limits for testing.
 
 ## Commander and Brawl decks, and playing in ToriMTG
 
-Decks have three boards, `main`, `side` and `commander`, and a format: Constructed, Commander
+Decks have four boards, `main`, `side`, `commander` and `companion`, and a format: Constructed, Commander
 or Brawl (Deck page → Name and tags → Format; plain names, as the plan §14 has them).
 - **Saved data.** `DeckState.commanders` and `DeckState.format` are absent while the commander
-  board is empty and the format is Constructed, so every deck and ledger saved before them
+  board is empty and the format is Constructed (`DeckState.companions` likewise while the companion
+  board is empty), so every deck and ledger saved before them
   hashes exactly as it did (`torimtg-core/test/fixtures/legacy-deck-ledger.json`, replayed in
-  `domain.test.mjs`). Edits and quantity changes name `"board": "commander"` only for that
-  board; `deck.format` / `DeckFormatSet` set the format.
-- **Lists.** `deckListText` writes `Commander`, then `Deck`, then `Sideboard` for a deck with
-  commanders (a deck without them writes what it always did). `parseCardList` reads a
-  `Commander` section into the commander board and a `Companion` section into the sideboard, and
-  skips an `About` or `Pool` preamble, as torimtg's `deck_parse.c` does;
-  `test/commander-lists.test.ts` runs torimtg's U3 fixtures (`test/fixtures/torimtg/`, copied
-  from `torimtg/tests/data`) through both readings.
+  `domain.test.mjs`). Edits and quantity changes name `"board": "commander"` (or `"companion"`) only for
+  that board; `deck.format` / `DeckFormatSet` set the format.
+- **Lists.** `deckListText` writes `Commander`, `Deck`, `Companion` (the companion board), then
+  `Sideboard` (the rest of the side pile, such as a Commander deck's Lessons) for a deck with
+  commanders, each only when it has cards, as torimtg's `tmg_deck_write_commander_prints` does (a
+  deck without commanders writes its main board and then the same sections). `parseCardList` reads a
+  `Commander` section into the commander board and a `Companion` section into the companion board
+  (an `SB:` line there is still a sideboard card), so an illegal sideboard card stays a
+  `COMMANDER_SIDEBOARD` problem for torimtg's check. `parseCardList` also skips an `About` or `Pool` preamble, as torimtg's `deck_parse.c` does. In the
+  editor, a Commander or Brawl deck's sideboard card has a **Mark as companion** button (and
+  **Unmark companion** to return it); the companion slot holds one card, so marking another sends
+  the current companion back to the sideboard. torimtg's reader still reports a Lessons pile under
+  `Sideboard` as `COMMANDER_SIDEBOARD` (903.5e), so its format check refuses such a deck; that is
+  a torimtg follow-up. `test/commander-lists.test.ts` runs torimtg's U3 fixtures
+  (`test/fixtures/torimtg/`, copied from `torimtg/tests/data`) and `commander_companion_lessons.txt`
+  (cube-light's own, written to match `torimtg_deck_write_commander_prints`' output) through both
+  readings.
 - **Playing.** `/play/:id` checks the deck with the game, takes 2 to 4 seats for Commander and
   Brawl (every opponent is the game's heuristic), and opens the table with
   `torimtg_host_start(decklist, name, {"format": …, "players": …})`; Constructed passes no options.

@@ -1,5 +1,5 @@
 import React from 'react';
-import { COMMANDER_BOARD_ORDER } from '../../../../../domain/deck/boards';
+import { COMMANDER_COMPANION_BOARD_ORDER } from '../../../../../domain/deck/boards';
 import { BoardChips } from 'src/ui/kit/components/OwnershipBadge/OwnershipBadge';
 import { ViewArtButton } from 'src/ui/kit/components/BannerArtwork/ViewArtButton';
 import type { ManagePrintingsProps } from './manage-printings.types';
@@ -135,7 +135,7 @@ export function ManagePrintingsOnline(props: ManagePrintingsProps) {
 														className={styles['badges']}
 														aria-hidden="true"
 													>
-														{COMMANDER_BOARD_ORDER.filter(
+														{COMMANDER_COMPANION_BOARD_ORDER.filter(
 															(board) => choice.counts[board] > 0
 														).map((board) => (
 															<span

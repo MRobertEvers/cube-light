@@ -32,7 +32,7 @@ function CardChanges(props: {
 							</span>
 							<span>
 								<strong>{card.name || 'Unknown card'}</strong>
-								{(card.board === 'side' || card.board === 'commander') && (
+								{(card.board === 'side' || card.board === 'commander' || card.board === 'companion') && (
 									<span className={styles.board}>
 										{' '}
 										· {DECK_BOARD_LABELS[card.board]}

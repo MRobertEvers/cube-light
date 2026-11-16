@@ -399,6 +399,7 @@ function heldPrintings(data: Dataset): Set<string> {
 			add(state.cards);
 			add(state.sideboard);
 			add(state.commanders);
+			add(state.companions);
 		} else if (state.kind === 'collection') add(state.cards);
 	}
 	for (const intent of data.intents) {

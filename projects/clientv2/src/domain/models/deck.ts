@@ -68,6 +68,8 @@ export type DeckDetail = {
 	sideboard?: DeckCardEntry[];
 	/** Commander-board entries (the commander and partner), one per printing. Missing from decks without any. */
 	commanders?: DeckCardEntry[];
+	/** Companion-board entries, a Companion section's cards, which torimtg keeps in the side pile. Missing from decks without any. */
+	companions?: DeckCardEntry[];
 	/** Missing from decks saved before formats existed, which are Constructed. */
 	format?: DeckFormat;
 	/** Most recently edited first. */

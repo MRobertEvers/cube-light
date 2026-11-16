@@ -22,7 +22,8 @@ import { CardSourceSwitch, NoOwnedMatch, OwnedNote } from './CardSourceSwitch';
 const QUANTITY_LABELS = {
 	main: 'Main deck',
 	side: 'Sideboard',
-	commander: 'Commander'
+	commander: 'Commander',
+	companion: 'Companion'
 } as const;
 
 export enum AddCardEventType {
@@ -58,7 +59,8 @@ export function AddCard(props: AddCardProps) {
 	const totalCount =
 		viewAddItemCounts.main +
 		viewAddItemCounts.side +
-		viewAddItemCounts.commander;
+		viewAddItemCounts.commander +
+		viewAddItemCounts.companion;
 	const dialogRef = useRef<HTMLFormElement>(null);
 	const addItemInputRef = useRef<HTMLInputElement>(null);
 	const focusSubmitAfterSelect = useRef(false);

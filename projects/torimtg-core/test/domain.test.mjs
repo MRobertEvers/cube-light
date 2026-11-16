@@ -258,5 +258,33 @@ test('a stored ledger recorded before commanders and formats hashes exactly as i
         state = applyEvent(state, event, fixture.id, fixture.at);
         assert.equal(createHash('sha256').update(canonicalJson(state)).digest('hex'), fixture.hashes[index], `state after event ${index}`);
     });
-    assert.equal('commanders' in state || 'format' in state, false);
+    assert.equal('commanders' in state || 'format' in state || 'companions' in state, false);
+});
+
+test('the companion board keeps its own quantities, names its board in the ledger and is stored as absent when empty', () => {
+    let state = applyEvent(null, { type: 'DeckCreated', name: 'Companion' }, id, at);
+    const events = decide(state, { type: 'deck.cards', id, edits: [
+        { uuid: 'printing-a', action: 'add', count: 1 },
+        { uuid: 'printing-b', action: 'add', count: 2, board: 'side' },
+        { uuid: 'printing-c', action: 'add', count: 1, board: 'companion' }
+    ] });
+    assert.deepEqual(events[0].changes.map((change) => [change.uuid, change.board]), [['printing-a', undefined], ['printing-b', 'side'], ['printing-c', 'companion']]);
+    state = events.reduce((current, event) => applyEvent(current, event, id, at), state);
+    assert.deepEqual([state.cards, state.sideboard, state.companions], [{ 'printing-a': 1 }, { 'printing-b': 2 }, { 'printing-c': 1 }]);
+    state = preview(state, { type: 'deck.cards', id, edits: [{ uuid: 'printing-c', action: 'remove', count: 1, board: 'companion' }] }, at);
+    assert.equal('companions' in state, false, 'an emptied companion board is stored as absent');
+    assert.throws(() => applyEvent(state, { type: 'CardQuantitiesAdjusted', changes: [{ uuid: 'printing-a', previous: 2, delta: 1, resulting: 3, board: 'companion' }] }, id, at), /balance/);
+});
+
+test('putting a card on the companion board sends the current companion back to the sideboard', () => {
+    let state = applyEvent(null, { type: 'DeckCreated', name: 'Companion' }, id, at);
+    state = decide(state, { type: 'deck.cards', id, edits: [
+        { uuid: 'printing-b', action: 'add', count: 1, board: 'side' },
+        { uuid: 'printing-c', action: 'add', count: 1, board: 'companion' }
+    ] }).reduce((current, event) => applyEvent(current, event, id, at), state);
+    state = decide(state, { type: 'deck.cards', id, edits: [
+        { uuid: 'printing-b', action: 'remove', count: 1, board: 'side' },
+        { uuid: 'printing-b', action: 'add', count: 1, board: 'companion' }
+    ] }).reduce((current, event) => applyEvent(current, event, id, at), state);
+    assert.deepEqual([state.companions, state.sideboard], [{ 'printing-b': 1 }, { 'printing-c': 1 }]);
 });

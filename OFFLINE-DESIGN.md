@@ -598,6 +598,11 @@ from before them keep their hashes. `CardEdit.board` and `CardQuantityChange.boa
 `'commander'`; a main-board change still names no board. `DeckFormatSet` (command `deck.format`) is
 the one new event, and its history row reads "Format".
 
+A deck's `companions` (a quantity map, absent while empty, like `commanders`) holds the companion
+that torimtg reads from a `Companion` section into its side pile; the rest of that pile (a
+Commander deck's Lessons) stays in `sideboard`. `board` widens to `'companion'` the same way, so
+decks, ledgers and saved edits from before it read and hash as they did.
+
 ### Retention, schema evolution, and existing data
 
 Keep the complete accepted server ledger in version 1. Checkpoints accelerate

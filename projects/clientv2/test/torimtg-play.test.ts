@@ -119,3 +119,28 @@ test('a Constructed deck starts a plain game with no options', async () => {
 	assert.equal(host.checks[0][1], 'constructed');
 	assert.deepEqual(deckGameOf(deck({})).format, 'constructed');
 });
+
+test('an illegal sideboard card in a Commander deck still reaches the format check as a Sideboard, and a companion with Lessons keeps both piles', async () => {
+	const host = scriptedHost();
+	const illegal = deck({
+		format: 'commander',
+		commanders: [entry('Ivora, Insatiable Heir', 1, 'commander')],
+		sideboard: [entry('Counterspell', 2, 'side')]
+	});
+	await new PlayApi({ get: async () => ({ value: illegal, revision: 1 }) }, host).check('deck_x');
+	assert.deepEqual(host.checks, [['Commander\n1 Ivora, Insatiable Heir\n\nDeck\n20 Island\n\nSideboard\n2 Counterspell\n', 'commander']]);
+	const lessons = deck({
+		format: 'commander',
+		commanders: [entry('Ivora, Insatiable Heir', 1, 'commander')],
+		companions: [entry('Lurrus of the Dream-Den', 1, 'companion')],
+		sideboard: [entry('Introduction to Prophecy', 2, 'side')]
+	});
+	await new PlayApi({ get: async () => ({ value: lessons, revision: 1 }) }, host).check('deck_x');
+	assert.equal(host.checks[1][0], 'Commander\n1 Ivora, Insatiable Heir\n\nDeck\n20 Island\n\nCompanion\n1 Lurrus of the Dream-Den\n\nSideboard\n2 Introduction to Prophecy\n');
+});
+
+test('the sideboard problem torimtg reports against a commander deck reaches the badge in the deck builder’s words', () => {
+	const badge = deckPlayBadge({ ok: false, main: 20, side: 2, problems: [{ line: 8, kind: 'COMMANDER_SIDEBOARD', name: 'Counterspell' }], format: 'commander', commanders: ['Ivora, Insatiable Heir'], issues: [] });
+	assert.equal(badge.ready, false);
+	assert.deepEqual(badge.reasons, ['Commander decks cannot contain a sideboard.']);
+});

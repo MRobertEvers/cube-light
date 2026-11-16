@@ -27,7 +27,8 @@ import styles from './add-card-single-mobile.module.css';
 const COUNT_LABELS = {
 	main: 'Main deck',
 	side: 'Sideboard',
-	commander: 'Commander'
+	commander: 'Commander',
+	companion: 'Companion'
 } as const;
 
 type AddCardSingleMobileProps = {
@@ -67,7 +68,8 @@ export function AddCardSingleMobile(props: AddCardSingleMobileProps) {
 	const totalCount =
 		viewAddItemCounts.main +
 		viewAddItemCounts.side +
-		viewAddItemCounts.commander;
+		viewAddItemCounts.commander +
+		viewAddItemCounts.companion;
 
 	keepAddingRef.current = keepAdding;
 

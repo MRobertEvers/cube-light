@@ -12,9 +12,11 @@ import type { ImportedCard } from '../../domain/models/deck';
 
 /** The main board is left implicit so its edits match those saved before boards existed. */
 export function boardOf(board: DeckBoard | string | undefined): {
-	board?: 'side' | 'commander';
+	board?: 'side' | 'commander' | 'companion';
 } {
-	return board === 'side' || board === 'commander' ? { board } : {};
+	return board === 'side' || board === 'commander' || board === 'companion'
+		? { board }
+		: {};
 }
 
 /** A card edit on `board`, leaving the main board implicit as `boardOf` does. */
@@ -25,7 +27,8 @@ export function cardEdit(
 	board: DeckBoard | string | undefined
 ): CardEdit {
 	const edit: CardEdit = { uuid, action, count };
-	if (board === 'side' || board === 'commander') edit.board = board;
+	if (board === 'side' || board === 'commander' || board === 'companion')
+		edit.board = board;
 	return edit;
 }
 

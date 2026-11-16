@@ -6,10 +6,10 @@ export const MAX_COPIES = 999;
 /** Copies of one printing in each board. */
 export type BoardCounts = Record<DeckBoard, number>;
 
-export const NO_COPIES: BoardCounts = { main: 0, side: 0, commander: 0 };
+export const NO_COPIES: BoardCounts = { main: 0, side: 0, commander: 0, companion: 0 };
 
 /** Every board, main first, which is the order edits are written in. */
-const EDIT_BOARDS: readonly DeckBoard[] = ['main', 'side', 'commander'];
+const EDIT_BOARDS: readonly DeckBoard[] = ['main', 'side', 'commander', 'companion'];
 
 /** Every printing's copies in each board, by UUID. */
 export type PrintingCounts = ReadonlyMap<string, BoardCounts>;
@@ -84,7 +84,8 @@ export function applyStep(
 			next.set(step.to, {
 				main: clamp(destination.main + source.main),
 				side: clamp(destination.side + source.side),
-				commander: clamp(destination.commander + source.commander)
+				commander: clamp(destination.commander + source.commander),
+				companion: clamp(destination.companion + source.companion)
 			});
 			return next;
 		}

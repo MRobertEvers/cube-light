@@ -6,7 +6,7 @@ import {
 import { DecklistSection, expandedRowKey } from './DecklistSection';
 import type { DeckBoard, DeckCardEntry } from '../../../../domain/models/deck';
 import type { BoardGroups } from '../../../../domain/deck/grouping';
-import { COMMANDER_BOARD_ORDER, DECK_BOARD_LABELS, DECK_BOARD_ORDER } from '../../../../domain/deck/boards';
+import { boardsHolding, DECK_BOARD_LABELS } from '../../../../domain/deck/boards';
 import type { BoardProps, BoardSection } from '../board.types';
 import type { DecklistSpotlightProps } from '../decklist-spotlight';
 import type { CardHoverPreviewProps } from '../../CardPreviewer/card-previewer.types';
@@ -34,8 +34,7 @@ function multiPrintingNames(board: BoardGroups): string[] {
 		.map((group) => group.name);
 }
 
-const DECK_SECTIONS: readonly BoardSection[] = DECK_BOARD_ORDER.map((board) => ({ board, label: DECK_BOARD_LABELS[board] }));
-const COMMANDER_SECTIONS: readonly BoardSection[] = COMMANDER_BOARD_ORDER.map((board) => ({ board, label: DECK_BOARD_LABELS[board] }));
+const sectionsOf = (boards: readonly DeckBoard[]): readonly BoardSection[] => boards.map((board) => ({ board, label: DECK_BOARD_LABELS[board] }));
 
 /** Keys of the rows that can expand, the ones with more than one printing, in every listed board. */
 function expandableRowKeys(cards: Record<DeckBoard, BoardGroups>, boards: readonly DeckBoard[]): string[] {
@@ -96,7 +95,7 @@ function hoverCardPosition(pointer: Point, viewport: Size, width: number) {
 
 /** The default deck view: rows by card type, with a card preview on hover. */
 export function DecklistBoard(props: DecklistBoardProps) {
-	const { cards, banner, bannerCrop, bannerBlend, topStyle, onCardEvent, annotations, sections = cards.commander.count > 0 ? COMMANDER_SECTIONS : DECK_SECTIONS, HoverPreview } =
+	const { cards, banner, bannerCrop, bannerBlend, topStyle, onCardEvent, annotations, sections = sectionsOf(boardsHolding(cards)), HoverPreview } =
 		props;
 
 	const [expanded, setExpanded] = useState<ReadonlySet<string>>(

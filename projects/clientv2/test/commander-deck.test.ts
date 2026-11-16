@@ -51,6 +51,10 @@ test('a Commander deck lists its commander board first and counts the commanders
 	assert.equal(grouped.boards.commander.count, 1);
 	assert.equal(deckCardCount(grouped), 22);
 	assert.deepEqual(boardsForFormat('brawl'), ['commander', 'main', 'side']);
+	// A Commander deck shows the companion board only when it holds one.
+	assert.deepEqual(boardsForDeck({ format: 'commander', commanders: [{}], companions: [{}] }), ['commander', 'main', 'companion', 'side']);
+	// A Constructed deck shows the companion board only when it holds one.
+	assert.deepEqual(boardsForDeck({ format: 'constructed', companions: [{}] }), ['main', 'companion', 'side']);
 	assert.deepEqual(boardsForFormat('constructed'), ['main', 'side']);
 	assert.deepEqual(boardsForFormat(undefined), ['main', 'side']);
 });
@@ -63,13 +67,13 @@ test('the deck list shows the colors of the commanders with the main deck', () =
 test('card steps move copies into the commander board and write them as commander edits', () => {
 	const before = printingCounts([{ uuid: 'ivora', count: 1, board: 'main' }]);
 	const after = applySteps(before, [{ type: 'move', uuid: 'ivora', from: 'main', to: 'commander', count: 1 }]);
-	assert.deepEqual(after.get('ivora'), { main: 0, side: 0, commander: 1 });
+	assert.deepEqual(after.get('ivora'), { main: 0, side: 0, commander: 1, companion: 0 });
 	assert.deepEqual(countEdits(before, after), [
 		{ uuid: 'ivora', action: 'set', count: 0 },
 		{ uuid: 'ivora', action: 'set', count: 1, board: 'commander' }
 	]);
 	// Moving without a target still swaps the main board and the sideboard.
-	assert.deepEqual(applySteps(before, [{ type: 'move', uuid: 'ivora', from: 'main', count: 1 }]).get('ivora'), { main: 0, side: 1, commander: 0 });
+	assert.deepEqual(applySteps(before, [{ type: 'move', uuid: 'ivora', from: 'main', count: 1 }]).get('ivora'), { main: 0, side: 1, commander: 0, companion: 0 });
 });
 
 test('only the side and commander boards name their board in an edit', () => {
@@ -78,4 +82,24 @@ test('only the side and commander boards name their board in an edit', () => {
 	assert.deepEqual(boardOf('commander'), { board: 'commander' });
 	assert.deepEqual(cardEdit('a', 'add', 1, 'main'), { uuid: 'a', action: 'add', count: 1 });
 	assert.deepEqual(cardEdit('a', 'add', 1, 'commander'), { uuid: 'a', action: 'add', count: 1, board: 'commander' });
+});
+
+test('marking a sideboard copy as the companion moves it out of the sideboard, and unmarking returns it', () => {
+	const before = new Map([['counter', { main: 0, side: 2, commander: 0, companion: 0 }]]);
+	const marked = applySteps(before, [{ type: 'move', uuid: 'counter', from: 'side', to: 'companion', count: 1 }]);
+	assert.deepEqual(marked.get('counter'), { main: 0, side: 1, commander: 0, companion: 1 });
+	assert.deepEqual(countEdits(before, marked), [
+		{ uuid: 'counter', action: 'set', count: 1, board: 'side' },
+		{ uuid: 'counter', action: 'set', count: 1, board: 'companion' }
+	]);
+	const unmarked = applySteps(marked, [{ type: 'move', uuid: 'counter', from: 'companion', count: 1 }]);
+	assert.deepEqual(unmarked.get('counter'), { main: 0, side: 2, commander: 0, companion: 0 });
+});
+
+test('a deck saved before companions existed reads with an empty companion board, and a stored companion reads on its own board', () => {
+	const old = project<DeckDetail>(deckState({ commanders: { ivora: 1 }, format: 'commander' }), { type: 'deck', id: 'deck_commandercommand' });
+	assert.deepEqual(old.companions, []);
+	assert.deepEqual(groupDeck(old).boards.companion.count, 0);
+	const held = project<DeckDetail>(deckState({ companions: { ivora: 1 }, format: 'commander' }), { type: 'deck', id: 'deck_commandercommand' });
+	assert.deepEqual(held.companions?.map((card) => [card.name, card.count, card.board]), [['Ivora, Insatiable Heir', 1, 'companion']]);
 });

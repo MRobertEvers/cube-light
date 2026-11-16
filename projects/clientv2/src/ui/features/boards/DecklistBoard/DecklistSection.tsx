@@ -58,7 +58,9 @@ export function DecklistSection(props: DecklistSectionProps) {
 						? 'No sideboard cards yet. Use a card’s Edit button to move it here, or paste a list with a Sideboard section.'
 						: board === 'commander'
 							? 'No commander yet. Add a card to the Commander board, or paste a list with a Commander section.'
-							: 'No cards in the main board yet.')}
+							: board === 'companion'
+								? 'No companion yet. Add a card to the Companion board, or paste a list with a Companion section.'
+								: 'No cards in the main board yet.')}
 				</p>
 			) : (
 				<div className={styles['deck-list']}>

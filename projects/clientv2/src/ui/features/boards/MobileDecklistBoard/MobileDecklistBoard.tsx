@@ -15,9 +15,8 @@ import {
 	groupDeckCardsByName
 } from '../../../../domain/deck/group-deck-cards';
 import {
-	COMMANDER_BOARD_ORDER,
+	boardsHolding,
 	DECK_BOARD_LABELS,
-	DECK_BOARD_ORDER,
 	moveToBoardLabel
 } from '../../../../domain/deck/boards';
 import type { BoardGroups } from '../../../../domain/deck/grouping';
@@ -45,8 +44,7 @@ type MobileCardRowProps = MobileCardActions & {
 	group: DeckCardGroup;
 };
 
-const MOBILE_DECK_SECTIONS: readonly BoardSection[] = DECK_BOARD_ORDER.map((board) => ({ board, label: DECK_BOARD_LABELS[board] }));
-const MOBILE_COMMANDER_SECTIONS: readonly BoardSection[] = COMMANDER_BOARD_ORDER.map((board) => ({ board, label: DECK_BOARD_LABELS[board] }));
+const sectionsOf = (boards: readonly DeckBoard[]): readonly BoardSection[] => boards.map((board) => ({ board, label: DECK_BOARD_LABELS[board] }));
 
 function thumbnailOf(card: DeckCardEntry) {
 	return card.images?.small ?? card.image;
@@ -214,7 +212,9 @@ function MobileDecklistSection(props: MobileDecklistSectionProps) {
 						? 'No sideboard cards yet. Use a card’s actions menu to move it here, or paste a list with a Sideboard section.'
 						: board === 'commander'
 							? 'No commander yet. Add a card to the Commander board, or paste a list with a Commander section.'
-							: 'No cards in the main board yet.')}
+							: board === 'companion'
+								? 'No companion yet. Add a card to the Companion board, or paste a list with a Companion section.'
+								: 'No cards in the main board yet.')}
 				</p>
 			)}
 			{categories.map((item) => (
@@ -255,7 +255,7 @@ export function MobileDecklistBoard(props: MobileDecklistBoardProps) {
 		annotations,
 		moveLabel,
 		deleteLabel,
-		sections = cards.commander.count > 0 ? MOBILE_COMMANDER_SECTIONS : MOBILE_DECK_SECTIONS
+		sections = sectionsOf(boardsHolding(cards))
 	} = props;
 	const rowProps: MobileCardActions = {
 		busyGroup,

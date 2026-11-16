@@ -38,7 +38,7 @@ export function createSyncRoutes(repository: SyncRepository, cards: CardDatabase
             const result = repository.readPage(body.accountId, body.cursor, body.operationIds, bootstrap ? { after: body.after, watermark: body.watermark } : undefined);
             const uuids = new Set<string>();
             for (const replica of result.replicas.concat(result.outcomes.flatMap((outcome) => outcome.replicas))) if (replica.state.kind === 'deck') {
-                for (const uuid of Object.keys(replica.state.cards).concat(Object.keys(replica.state.sideboard || {}), Object.keys(replica.state.commanders || {}))) uuids.add(uuid);
+                for (const uuid of Object.keys(replica.state.cards).concat(Object.keys(replica.state.sideboard || {}), Object.keys(replica.state.commanders || {}), Object.keys(replica.state.companions || {}))) uuids.add(uuid);
                 if (replica.state.bannerCardUuid) uuids.add(replica.state.bannerCardUuid);
             } else if (replica.state.kind === 'collection') {
                 for (const uuid of Object.keys(replica.state.cards || {})) uuids.add(uuid);

@@ -256,7 +256,9 @@ export class DeckApi {
 				? deck.sideboard
 				: from.board === 'commander'
 					? deck.commanders
-					: deck.cards) || []).map(
+					: from.board === 'companion'
+						? deck.companions
+						: deck.cards) || []).map(
 				(card) => [card.uuid, card.count]
 			)
 		);
@@ -323,7 +325,8 @@ export class DeckApi {
 		const before = printingCounts(
 			current.data.cards.concat(
 				current.data.sideboard ?? [],
-				current.data.commanders ?? []
+				current.data.commanders ?? [],
+				current.data.companions ?? []
 			)
 		);
 		const edits = countEdits(before, applySteps(before, steps));

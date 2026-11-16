@@ -248,7 +248,7 @@ export function Deck(props: DeckProps) {
 			type: 'manage-printings',
 			target: deckCardEditTarget(
 				group,
-				data.cards.concat(data.sideboard ?? [], data.commanders ?? [])
+				data.cards.concat(data.sideboard ?? [], data.commanders ?? [], data.companions ?? [])
 			)
 		});
 	}
@@ -376,7 +376,7 @@ export function Deck(props: DeckProps) {
 					<ManagePrintingsReduxWidget
 						target={managingModal}
 						cards={data.cards
-							.concat(data.sideboard ?? [], data.commanders ?? [])
+							.concat(data.sideboard ?? [], data.commanders ?? [], data.companions ?? [])
 							.filter((card) => card.name === managingModal.name)}
 						onSteps={savePrintingSteps}
 						format={data.format}

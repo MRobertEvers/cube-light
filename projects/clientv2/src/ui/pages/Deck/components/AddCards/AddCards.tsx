@@ -312,7 +312,7 @@ export function AddCards(props: { onClose?: () => void }) {
 						))}
 					</div>
 					<p id={boardHintId} className={styles['board-hint']}>
-						Lines under a “Commander”, “Deck” or “Sideboard” heading go
+						Lines under a “Commander”, “Deck”, “Companion” or “Sideboard” heading go
 						to that board instead.
 					</p>
 				</fieldset>

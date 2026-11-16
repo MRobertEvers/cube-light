@@ -3,7 +3,7 @@ import { selectDeck } from '../../../redux/decks/decks.selectors';
 import { selectDeckOwnership } from '../../../redux/library/library.selectors';
 import { useAppSelector } from '../../../redux/use-app-selector';
 import { groupBoardCards, type BoardGroups, type GroupedDeck } from '../../../domain/deck/grouping';
-import { boardsForDeck, COMMANDER_BOARD_ORDER, DECK_BOARD_LABELS } from '../../../domain/deck/boards';
+import { boardsForDeck, COMMANDER_COMPANION_BOARD_ORDER, DECK_BOARD_LABELS } from '../../../domain/deck/boards';
 import { filterByOwnership, type OwnershipFilter } from '../../../domain/library/ownership';
 import type { DeckBoard } from '../../../domain/models/deck';
 import type { BoardAnnotations, BoardSection } from './board.types';
@@ -32,8 +32,8 @@ export function useDeckBoardView(deckId: string, filterArg?: OwnershipFilter): D
 		const sections = boardsForDeck(deck).map((board) => ({ board, label: DECK_BOARD_LABELS[board] }));
 		if (!owned || filter === 'all') return { deck, cards: deck.boards, annotations, sections };
 		const cards = {} as Record<DeckBoard, BoardGroups>;
-		for (const board of COMMANDER_BOARD_ORDER) {
-			const entries = board === 'side' ? (deck.sideboard ?? []) : board === 'commander' ? (deck.commanders ?? []) : deck.cards;
+		for (const board of COMMANDER_COMPANION_BOARD_ORDER) {
+			const entries = board === 'side' ? (deck.sideboard ?? []) : board === 'commander' ? (deck.commanders ?? []) : board === 'companion' ? (deck.companions ?? []) : deck.cards;
 			cards[board] = groupBoardCards(filterByOwnership(entries, owned.rows, filter));
 		}
 		return { deck, cards, annotations, sections };

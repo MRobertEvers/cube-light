@@ -170,7 +170,7 @@ export class LibraryApi {
 		const deck = await this.tori.queries.read<DeckDetail>({ type: 'deck', id: deckId });
 		if (!deck.data) throw new Error('This deck was deleted or is not downloaded.');
 		const owned = await this.tori.queries.read<Ownership>({ type: 'ownership' });
-		const missing = missingForDeck(owned.data ?? { byUuid: {}, byName: {} }, deck.data.cards.concat(deck.data.sideboard ?? [], deck.data.commanders ?? []));
+		const missing = missingForDeck(owned.data ?? { byUuid: {}, byName: {} }, deck.data.cards.concat(deck.data.sideboard ?? [], deck.data.commanders ?? [], deck.data.companions ?? []));
 		await this.addCards(collectionId, missing.map((card) => ({ uuid: card.uuid, count: card.count })), null);
 		return missing.reduce((total, card) => total + card.count, 0);
 	}

@@ -42,8 +42,7 @@ test('torimtg’s commander_companion.txt keeps its Companion header and gains n
 	const parsed = parseCardList(source);
 	const entries = (board: DeckBoard) =>
 		parsed.cards.filter((parsedCard) => parsedCard.board === board).map((parsedCard) => card(parsedCard.name, parsedCard.count, '', board));
-	const text = deckListText({ commanders: entries('commander'), cards: entries('main'), sideboard: entries('side') });
-	assert.equal(text, source.replace('\n\nDeck', '\n\nDeck'));
-	assert.ok(/\nCompanion\n1 Counterspell\n$/.test(text));
+	const text = deckListText({ commanders: entries('commander'), cards: entries('main'), companions: entries('companion'), sideboard: entries('side') });
+	assert.equal(text, source);
 	assert.ok(!/Sideboard/.test(text));
 });

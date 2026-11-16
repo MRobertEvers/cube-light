@@ -65,7 +65,7 @@ export function BannerCardPickerModalOffline(props: BannerCardPickerModalProps) 
 	const showPrintings = !editingName && !!chosenName;
 	// Never downloaded: the deck's own printings of the card still carry its art for later.
 	const deckPrintings = deck && chosenName
-		? printingsInDeck([], deck.cards.concat(deck.sideboard ?? [], deck.commanders ?? []).filter((card) => card.name === chosenName && !!card.art))
+		? printingsInDeck([], deck.cards.concat(deck.sideboard ?? [], deck.commanders ?? [], deck.companions ?? []).filter((card) => card.name === chosenName && !!card.art))
 		: [];
 	const printings = !showPrintings
 		? []
