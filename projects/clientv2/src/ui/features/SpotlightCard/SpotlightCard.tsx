@@ -1,6 +1,9 @@
 import React from 'react';
 import { BannerArtwork } from '../../kit/components/BannerArtwork/BannerArtwork';
-import type { BannerCrop, BannerFrame } from '../../../domain/appearance/banner-crop';
+import type {
+	BannerCrop,
+	BannerFrame
+} from '../../../domain/appearance/banner-crop';
 import type { BannerBlend } from '../../../domain/appearance/banner-blend';
 import type { ArtworkInfo } from '../../../domain/appearance/artwork';
 import { readableAccent } from '../../../domain/appearance/card-palette';
