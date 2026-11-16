@@ -18,9 +18,9 @@ function boardLines(cards: DeckCardEntry[]): string[] {
  * A deck with commanders writes torimtg's order: a `Commander` section, then the main board
  * under a `Deck` header, then the companion under `Companion` and the rest of the side pile under
  * `Sideboard`, each only when it has cards (torimtg's tmg_deck_write_commander_prints). A
- * Commander deck's Lessons stay under Sideboard, where torimtg's reader still reports them as
- * COMMANDER_SIDEBOARD (903.5e; deck_parse.c flags any Sideboard pile beside a commander), so its
- * check refuses such a deck until torimtg allows a Lessons pile. A deck without commanders writes the main board and then those sections.
+ * Commander deck's Lessons stay under Sideboard, which torimtg allows beside a commander (its
+ * decision 5); any other card there is still a COMMANDER_SIDEBOARD problem (903.5e) for its check.
+ * A deck without commanders writes the main board and then those sections.
  */
 export function deckListText(
 	deck: Pick<DeckDetail, 'cards' | 'sideboard' | 'commanders' | 'companions'>

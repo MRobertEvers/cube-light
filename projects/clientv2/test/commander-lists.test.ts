@@ -26,7 +26,9 @@ const READINGS: TorimtgReading[] = [
 	{ file: 'commander_arena.txt', torimtg: { cmdr: 1, main: 40, side: 0 }, overflow: 0 },
 	{ file: 'commander_sideboard.txt', torimtg: { cmdr: 1, main: 20, side: 2, diag: { kind: 'COMMANDER_SIDEBOARD', line: 8, count: 2 } }, overflow: 0 },
 	{ file: 'commander_companion.txt', torimtg: { cmdr: 1, main: 20, side: 1, companion: 1 }, overflow: 0 },
-	{ file: 'commander_companion_lessons.txt', torimtg: { cmdr: 1, main: 20, side: 3, companion: 1, diag: { kind: 'COMMANDER_SIDEBOARD', line: 11, count: 2 } }, overflow: 0 }
+	{ file: 'commander_companion_lessons.txt', torimtg: { cmdr: 1, main: 20, side: 3, companion: 1 }, overflow: 0 },
+	{ file: 'commander_lessons.txt', torimtg: { cmdr: 1, main: 20, side: 3, companion: 1 }, overflow: 0 },
+	{ file: 'commander_lessons_extra.txt', torimtg: { cmdr: 1, main: 20, side: 4, diag: { kind: 'COMMANDER_SIDEBOARD', line: 9, count: 2 } }, overflow: 0 }
 ];
 
 function fixture(file: string): string {
@@ -74,6 +76,14 @@ test('a companion beside Lessons keeps both piles: Companion for the companion, 
 	assert.equal(deckListText(deckOf(parsed)), source);
 });
 
+test('commander_lessons.txt round-trips byte for byte: the companion under Companion, the Lessons under Sideboard', () => {
+	const source = fixture('commander_lessons.txt');
+	const parsed = parseCardList(source);
+	assert.equal(copies(parsed.cards, 'companion'), 1);
+	assert.equal(copies(parsed.cards, 'side'), 2);
+	assert.equal(deckListText(deckOf(parsed)), source);
+});
+
 test('an SB: line inside a Companion section is a sideboard card, as torimtg reads it', () => {
 	const parsed = parseCardList('Companion\n1 Counterspell\nSB: 1 Island\n');
 	assert.deepEqual(parsed.cards.map((card) => [card.name, card.board]), [['Counterspell', 'companion'], ['Island', 'side']]);
@@ -93,8 +103,8 @@ for (const reading of READINGS) {
 		assert.equal(companion, reading.torimtg.companion ?? 0);
 		assert.equal(companion + copies(parsed.cards, 'side'), reading.torimtg.side);
 		if (reading.torimtg.diag?.kind === 'COMMANDER_SIDEBOARD') {
-			// The sideboard torimtg reports against a commander is cube-light's sideboard.
-			assert.equal(copies(parsed.cards, 'side'), reading.torimtg.diag.count);
+			// torimtg reports the sideboard cards that are not Lessons (decision 5 allows a Lessons pile); they are all on cube-light's sideboard.
+			assert.ok(copies(parsed.cards, 'side') >= reading.torimtg.diag.count);
 			assert.ok(commanders > 0);
 		}
 	});

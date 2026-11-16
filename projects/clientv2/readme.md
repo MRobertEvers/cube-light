@@ -323,9 +323,9 @@ or Brawl (Deck page → Name and tags → Format; plain names, as the plan §14 
   `COMMANDER_SIDEBOARD` problem for torimtg's check. `parseCardList` also skips an `About` or `Pool` preamble, as torimtg's `deck_parse.c` does. In the
   editor, a Commander or Brawl deck's sideboard card has a **Mark as companion** button (and
   **Unmark companion** to return it); the companion slot holds one card, so marking another sends
-  the current companion back to the sideboard. torimtg's reader still reports a Lessons pile under
-  `Sideboard` as `COMMANDER_SIDEBOARD` (903.5e), so its format check refuses such a deck; that is
-  a torimtg follow-up. `test/commander-lists.test.ts` runs torimtg's U3 fixtures
+  the current companion back to the sideboard. torimtg's reader allows a Lessons pile under
+  `Sideboard` beside a commander and reports any other card there as `COMMANDER_SIDEBOARD`
+  (903.5e). `test/commander-lists.test.ts` runs torimtg's U3 and Lessons fixtures
   (`test/fixtures/torimtg/`, copied from `torimtg/tests/data`) and `commander_companion_lessons.txt`
   (cube-light's own, written to match `torimtg_deck_write_commander_prints`' output) through both
   readings.
