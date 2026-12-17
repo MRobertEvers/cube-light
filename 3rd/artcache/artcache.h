@@ -17,23 +17,23 @@
  * cube-light's CardImageService) and hands it over with ArtCache_Commit.
  *
  * Kinds and names: art_crop, small, normal and large are Scryfall's JPEG images (.jpg), png its
- * full card PNG (.png), depth a height map (.png). A name is a Scryfall id, lowercase, "<id>" for
- * a card's front and "<id>-back" for a double-faced card's back; a depth name may also be
- * "arena-<art id>" (an Arena card art's map). Every name is ASCII hex digits, digits, '-' and
- * lowercase letters: the same file on Windows, macOS and Linux, on case-insensitive disks too.
- * Uppercase hex is taken and lowercased.
+ * full card PNG (.png), depth a height map (.png). A name is an art id (artid.h): a Scryfall id
+ * ("<id>", "<id>-back") in every kind; an Arena art's ("arena-<art id>") or a Tori-Mon card's
+ * ("torimon-<set>-<number>") in depth only, their pictures being kept elsewhere. Make names with
+ * artid.h's makers. Uppercase hex in a Scryfall id is taken and lowercased.
  *
  * Paths are UTF-8 on every platform (Windows: converted to the wide API). Times are seconds; the
  * caller passes the clock (`now`) so tests can move it. A handle is used from one thread. */
 #ifndef ARTCACHE_H
 #define ARTCACHE_H
 
+#include "artid.h" /* art ids: the names, ARTCACHE_NAME_CAP */
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #define ARTCACHE_FORMAT 1     /* the folder's format (FORMAT.md), in <root>/artcache.txt */
-#define ARTCACHE_NAME_CAP 48  /* a name and its NUL */
 #define ARTCACHE_PATH_CAP 1200
 #define ARTCACHE_VERSION_CAP 256
 
@@ -95,7 +95,7 @@ ArtCache_IndexPath(const struct ArtCache* c);
 bool
 ArtCache_KindOk(const char* kind);
 
-/* Whether name is one of kind's (above). */
+/* Whether name is one of kind's: an art id (artid.h) of a kind kind holds (above). */
 bool
 ArtCache_NameOk(
     const char* kind,

@@ -18,6 +18,8 @@ fi
 files=(
 	artcache/artcache.h
 	artcache/artcache.c
+	artcache/artid.h
+	artcache/artid.c
 	artcache/FORMAT.md
 	sqlite/sqlite3.c
 	sqlite/sqlite3.h

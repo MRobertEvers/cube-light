@@ -54,13 +54,19 @@ struct ArtCache
     char token[24]; /* 16 hex digits: this handle's temporary files */
 };
 
+/* The kinds of file, and the kinds of art id (artid.h) each holds: Scryfall's images are of Scryfall
+ * arts only; a height map may be of any art, wherever its picture is kept. */
+#define IDS_SCRYFALL (1u << ARTCACHE_ID_SCRYFALL)
+#define IDS_ANY ((1u << ARTCACHE_ID_SCRYFALL) | (1u << ARTCACHE_ID_ARENA) | (1u << ARTCACHE_ID_TORIMON))
+
 static const struct
 {
     const char* kind;
     const char* ext;
+    unsigned ids;
 } KINDS[] = {
-    { "art_crop", "jpg" }, { "small", "jpg" }, { "normal", "jpg" }, { "large", "jpg" },
-    { "png", "png" },      { "depth", "png" },
+    { "art_crop", "jpg", IDS_SCRYFALL }, { "small", "jpg", IDS_SCRYFALL }, { "normal", "jpg", IDS_SCRYFALL },
+    { "large", "jpg", IDS_SCRYFALL },    { "png", "png", IDS_SCRYFALL },   { "depth", "png", IDS_ANY },
 };
 #define N_KINDS ((int)(sizeof KINDS / sizeof KINDS[0]))
 
@@ -398,12 +404,6 @@ kind_index(const char* kind)
     return -1;
 }
 
-static bool
-is_hex(char c)
-{
-    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-}
-
 bool
 ArtCache_KindOk(const char* kind)
 {
@@ -417,35 +417,13 @@ ArtCache_Name(
     char* out)
 {
     int k = kind_index(kind);
+    struct ArtCacheId id;
     if( k < 0 || !name )
         return false;
-    /* "<uuid>" or "<uuid>-back", 8-4-4-4-12 hex digits */
-    bool uuid = true;
-    for( int i = 0; i < 36 && uuid; i++ )
-    {
-        bool dash = i == 8 || i == 13 || i == 18 || i == 23;
-        uuid = dash ? name[i] == '-' : is_hex(name[i]);
-    }
-    if( uuid && (name[36] == 0 || strcmp(name + 36, "-back") == 0) )
-    {
-        size_t n = strlen(name);
-        for( size_t i = 0; i <= n; i++ )
-            out[i] = (name[i] >= 'A' && name[i] <= 'F') ? (char)(name[i] - 'A' + 'a') : name[i];
-        return true;
-    }
-    /* a depth map may be an Arena art's: "arena-<1 to 9 digits>" */
-    if( strcmp(KINDS[k].kind, "depth") == 0 && strncmp(name, "arena-", 6) == 0 )
-    {
-        int n = 0;
-        for( const char* p = name + 6; *p; p++, n++ )
-            if( *p < '0' || *p > '9' || n >= 9 )
-                return false;
-        if( n == 0 )
-            return false;
-        snprintf(out, ARTCACHE_NAME_CAP, "%s", name);
-        return true;
-    }
-    return false;
+    enum ArtCacheIdKind ik = ArtCache_IdParse(name, &id);
+    if( ik == ARTCACHE_ID_NONE || !(KINDS[k].ids & (1u << ik)) )
+        return false;
+    return ArtCache_IdName(&id, out);
 }
 
 bool

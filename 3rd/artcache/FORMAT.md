@@ -3,7 +3,7 @@
 One folder of card art that **torimtgd** (mtg-ai, `torimtg/server`) and **cube-light**
 (`projects/server`) both read and fill. The folder may be on a network share (a NAS) used by
 several machines at once. This file is the contract. `artcache.h` and `artcache.c` implement it,
-and both repositories carry the same copy in `3rd/artcache/`, next to SQLite in `3rd/sqlite/`.
+and both repositories carry the same copy in `3rd/artcache/` (`artcache.c`, `artcache.h`, `artid.c`, `artid.h` and this file), next to SQLite in `3rd/sqlite/`.
 mtg-ai's `torimtg/3rd/artcache` is the original. cube-light copies it with
 `scripts/sync-artcache.sh`.
 
@@ -21,20 +21,34 @@ hosts hand finished files to the library.
   normal/<name>.jpg
   large/<name>.jpg
   png/<name>.png             Scryfall's full card PNG
-  depth/<name>.png           a height map of art_crop/<name>.jpg (or of an Arena art)
+  depth/<name>.png           a height map of art_crop/<name>.jpg (or of an Arena or Tori-Mon art)
   depth/stamp.txt            (older folders) what made the maps that carry no version
   ...                        anything else (cards/, index.tsv from torimtg's tools) is left alone
 ```
 
-**Names.**
-- A Scryfall id in lowercase, 8-4-4-4-12 hex digits.
-- `<id>` names a card's front, and `<id>-back` names the back face of a double-faced card.
-- A height map may also be named `arena-<art id>` (1 to 9 digits), for an Arena card art. Its
-  source art lives in the Arena asset cache, not here.
-- A name uses only `0-9 a-f - .` plus the letters of `arena`/`back`. That makes it a valid file name
-  on every filesystem (Windows, macOS, Linux, SMB and NFS shares), and two spellings of one name can
-  never coexist on a case-insensitive disk.
-- Uppercase ids are accepted and lowercased.
+**Names.** A name is an *art id*: what the file is of. Each source of card art has its own kind of
+id. `artid.h` makes and reads them (`ArtCache_ScryfallName`, `ArtCache_ArenaName`,
+`ArtCache_TorimonName`, `ArtCache_IdParse`), so a host never spells one by hand.
+
+| kind     | name                     | what it is                                     | its picture          | kinds of file |
+|----------|--------------------------|------------------------------------------------|----------------------|---------------|
+| Scryfall | `<id>`, `<id>-back`      | a Magic card face, by its Scryfall id          | here (`art_crop/`)   | all           |
+| Arena    | `arena-<art id>`         | an Arena card art (1 to 9 digits)              | the Arena asset cache: `art/<6-digit id>_AIF.png` | `depth/` |
+| Tori-Mon | `torimon-<set>-<number>` | a Tori-Mon card, by its set and number in it   | the mtg-ai-assets checkout: `torimon/<set>/<number>.png` | `depth/` |
+
+- A Scryfall id is 8-4-4-4-12 hex digits. `<id>` names a card's front and `<id>-back` the back face
+  of a double-faced card. Uppercase ids are accepted and lowercased.
+- A Tori-Mon id is composite. `<set>` is the set's code, 1 to 16 of `a-z 0-9 _` starting with a
+  letter (`base_set`), and `<number>` the card's number in it, 1 to 9999. A later format may add
+  fields after the number (`-<field>`); this one refuses a name with any.
+- Numbers are written without leading zeros, and Arena and Tori-Mon names only in lowercase: one
+  spelling per file.
+- Arena and Tori-Mon pictures are kept elsewhere, so the folder holds only their height maps.
+- A name uses only lowercase `a-z 0-9 - _`. That makes it a valid file name on every filesystem
+  (Windows, macOS, Linux, SMB and NFS shares), and two spellings of one name can never coexist on a
+  case-insensitive disk.
+- A library that does not know a kind of id ignores the files named with it. Adding the Tori-Mon
+  kind therefore left the format at 1.
 
 **Writing.** A file is never written in place.
 1. Write `<kind>/<name>.<ext>.<token>.part`. The token is 16 hex digits unique to the writer's
